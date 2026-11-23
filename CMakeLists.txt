@@ -4,4 +4,9 @@ project(umbra C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-add_executable(umbra main.c map.c)
+add_executable(umbra
+        main.c
+        map.c
+        map.h
+        ui.c
+        ui.h)
