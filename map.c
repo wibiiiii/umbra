@@ -48,8 +48,8 @@ bool carve_room(const struct Room *room, struct Location *location) {
         return false;
     }
 
-    for (int row = room->row + 1; row < room->row + room->height; row++) {
-        for (int col = room->col + 1; col < room->col + room->width; col++) {
+    for (int row = room->row + 1; row < room->row + room->height-1; row++) {
+        for (int col = room->col + 1; col < room->col + room->width-1; col++) {
             // made room round not sure if i like that
             // if ((row == room->row + 1 || row == room->row + room->height -1)
             //     && (col == room->col + 1 || col == room->col + room->width-1)) {
@@ -72,7 +72,7 @@ static bool rooms_overlap(const struct Room *room1, const struct Room *room2) {
 }
 
 bool try_place_room(struct Room *room, struct Location *location) {
-    if (location->rooms_count > MAX_ROOMS) { return false; }
+    if (location->rooms_count >= MAX_ROOMS) { return false; }
 
     for (int i = 0; i < location->rooms_count; i++) {
         if (rooms_overlap(room, &location->rooms[i])) {
@@ -102,12 +102,13 @@ bool generate_rooms(struct Location *location, int target_room_count) {
     const int MAX_ATTEMPTS = 100;
     int attempts = 0;
     while (attempts < MAX_ATTEMPTS && location->rooms_count < MAX_ROOMS && location->rooms_count < target_room_count) {
-        struct Room room;
+        attempts++;
+        struct Room room = {0};
 
         room.height = 5 + rand() % 5;
-        room.height & 2 == 0 ? room.height++ : room.height--;
+        room.height % 2 == 0 ? room.height ++ : room.height;
         room.width = 5 + rand() % 10;
-        room.width & 2 == 0 ? room.width++ : room.width--;
+        room.width % 2 == 0 ? room.width++ : room.width;
 
         //do not think that would ever happen
         if (room.height > LOCATION_HEIGHT - 2 ||
@@ -120,7 +121,6 @@ bool generate_rooms(struct Location *location, int target_room_count) {
         room.col = 1 + rand() % (LOCATION_WIDTH - room.width - 1);
 
         try_place_room(&room, location);
-        attempts++;
     }
     return location->rooms_count == target_room_count;
 }
@@ -167,6 +167,7 @@ void connect_rooms(struct Location *location) {
     }
 }
 
+///place location entrances depending on closest rooms
 bool place_location_entrances(struct Location *location) {
     if (location == NULL || location->rooms_count == 0) { return false; }
 
@@ -221,7 +222,7 @@ bool place_location_entrances(struct Location *location) {
     return true;
 }
 
-
+///puts everything together
 bool generate_location(struct Location *location, int room_count) {
     if (room_count < 1 || room_count > MAX_ROOMS) {
         return false;
@@ -235,5 +236,85 @@ bool generate_location(struct Location *location, int room_count) {
 
     connect_rooms(location);
 
-    return place_location_entrances(location);
+    if (!place_location_entrances(location)) {return false;}
+    for (int i = 0; i < location->rooms_count; i++) {
+        if (!generate_room_interior(location, i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+///check if player move is possible
+bool try_move_player(const struct Location *location, struct Position *player, int dr, int dc) {
+    if (player == NULL || location == NULL ) return false;
+
+    bool vertical = (dr == -1 || dr == 1) && dc == 0;
+    bool horizontal = (dc == -1 || dc == 1) && dr == 0;
+
+    if (!vertical && !horizontal) {
+        return false;
+    }
+
+    int next_row = player->row + dr;
+    int next_col = player->col + dc;
+
+    if (!is_location_walkable(location, next_row, next_col)) {
+        return false;
+    }
+
+    player->row = next_row;
+    player->col = next_col;
+
+    return true;
+}
+
+
+int find_room_at(const struct Location *location, int row, int col) {
+    for (int i = 0; i < location->rooms_count; i++) {
+        const struct Room *room = &location->rooms[i];
+
+        bool inside_rows =
+            row > room->row
+            && row < room->row + room->height - 1;
+
+        bool inside_columns =
+            col > room->col
+            && col < room->col + room->width - 1;
+
+        if (inside_rows && inside_columns) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+bool generate_room_interior(struct Location *location, int room_index) {
+    if (room_index < 0 || room_index >= location->rooms_count) {
+        return false;
+    }
+
+    struct Room *room = &location->rooms[room_index];
+
+    for (int row = 0; row < room->height; row++) {
+        for (int col = 0; col < room->width; col++) {
+            int location_row = room->row + row;
+            int location_col = room->col + col;
+
+            char tile = location->tiles[location_row][location_col];
+
+            bool border =
+                row == 0 || row == room->height - 1
+                || col == 0 || col == room->width - 1;
+
+            if (border && tile == ' ') {
+                room->interior[row][col] = 'D';
+            } else {
+                room->interior[row][col] = tile;
+            }
+        }
+    }
+
+    return true;
 }

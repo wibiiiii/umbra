@@ -9,4 +9,6 @@ add_executable(umbra
         map.c
         map.h
         ui.c
-        ui.h)
+        ui.h
+        game.c
+        game.h)

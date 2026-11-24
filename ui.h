@@ -3,6 +3,17 @@
 
 #include "map.h"
 
-void draw_location(const struct Location *location);
+enum Input {
+    INPUT_NONE,
+    INPUT_UP,
+    INPUT_DOWN,
+    INPUT_LEFT,
+    INPUT_RIGHT,
+    INPUT_QUIT
+};
+
+enum Input read_input(void);
+void draw_location(const struct Location *location, const struct Position *player);
+void draw_room( const struct Room *room, const struct Position *player);
 
 #endif

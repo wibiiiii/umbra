@@ -1,11 +1,11 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include "game.h"
 
-#include "map.h"
-#include  "ui.h"
 
 int main(void) {
-    struct Location location;
-    generate_location(&location,7);
-    draw_location(&location);
-    return 0;
+    srand((unsigned int)time(NULL));
+
+    return run_game();
 }
