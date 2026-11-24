@@ -125,46 +125,103 @@ bool generate_rooms(struct Location *location, int target_room_count) {
     return location->rooms_count == target_room_count;
 }
 
-///connect rooms  by L-shaped corridors
-///between centres of two neighbouring rooms
-void connect_rooms(struct Location *location) {
-    if (location == NULL || location->rooms_count < 2) { return; }
+
+///is position inside room
+static bool is_inside_room(const struct Room *room, int row, int col) {
+    return row >= room->row
+        && row < room->row + room->height
+        && col >= room->col
+        && col < room->col + room->width;
+}
+///calculate room center
+static void room_center(const struct Room *room, int *row, int *col) {
+    *row = room->row + room->height / 2;
+    *col = room->col + room->width / 2;
+}
+
+///helper function for rooms connection
+static void carve_horizontal(struct Location *l, int row, int from_col, int to_col) {
+    int step = from_col < to_col ? 1 : -1;
+    for (int col = from_col; col != to_col + step; col += step) {
+        l->tiles[row][col] = ' ';
+    }
+}
+///helper function for rooms connection
+static void carve_vertical(struct Location *l, int col, int from_row, int to_row) {
+    int step = from_row < to_row ? 1 : -1;
+    for (int row = from_row; row != to_row + step; row += step) {
+        l->tiles[row][col] = ' ';
+    }
+}
+///check if position is inside af any location rooms except starting ond goal ones
+static bool touches_other_room(const struct Location *location, int first_room, int second_room, int row, int col
+) {
+    for (int i = 0; i < location->rooms_count; i++) {
+        if (i == first_room || i == second_room) {
+            continue;
+        }
+
+        if (is_inside_room(&location->rooms[i], row, col)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+///check if corridor path clear (does not touch any other room except for the start and goal ones)
+static bool corridor_path_clear(const struct Location *location,int first_idx, int second_idx, bool horizontal_first) {
+    const struct Room *first = &location->rooms[first_idx];
+    const struct Room *second = &location->rooms[second_idx];
+
+    int row = first->row + first->height / 2;
+    int col = first->col + first->width / 2;
+
+    int target_row = second->row + second->height / 2;
+    int target_col = second->col + second->width / 2;
+
+    while (row != target_row || col != target_col) {
+        if (horizontal_first) {
+            if (col != target_col) {
+                col += col < target_col ? 1 : -1;
+            } else {
+                row += row < target_row ? 1 : -1;
+            }
+        } else {
+            if (row != target_row) {
+                row += row < target_row ? 1 : -1;
+            } else {
+                col += col < target_col ? 1 : -1;
+            }
+        }
+
+        if (touches_other_room(
+                location, first_idx, second_idx, row, col)) {
+            return false;
+                }
+    }
+
+    return true;
+}
+///try to connect rooms
+bool connect_rooms(struct Location *location) {
+    if (location == NULL) { return false; }
 
     for (int i = 1; i < location->rooms_count; i++) {
-        const struct Room *prev = &location->rooms[i - 1];
-        const struct Room *cur = &location->rooms[i];
+        int r1, c1, r2, c2;
+        room_center(&location->rooms[i - 1], &r1, &c1);
+        room_center(&location->rooms[i], &r2, &c2);
 
-        //center of the previous room
-        int row = prev->row + prev->height / 2;
-        int col = prev->col + prev->width / 2;
-
-        //center of the current room
-        int c_row = cur->row + cur->height / 2;
-        int c_col = cur->col + cur->width / 2;
-
-
-        while (col != c_col) {
-            location->tiles[row][col] = ' ';
-
-            if (col < c_col) {
-                col++;
-            } else {
-                col--;
-            }
+        if (corridor_path_clear(location, i - 1, i, true)) {
+            carve_horizontal(location, r1, c1, c2);
+            carve_vertical(location, c2, r1, r2);
+        } else if (corridor_path_clear(location, i - 1, i, false)) {
+            carve_vertical(location, c1, r1, r2);    
+            carve_horizontal(location, r2, c1, c2);
+        } else {
+            return false;
         }
-
-        while (row != c_row) {
-            location->tiles[row][col] = ' ';
-
-            if (row < c_row) {
-                row++;
-            } else {
-                row--;
-            }
-        }
-
-        location->tiles[row][col] = ' ';
     }
+    return true;
 }
 
 ///place location entrances depending on closest rooms

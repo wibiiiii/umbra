@@ -34,7 +34,7 @@ void fill_location_with_wall(struct Location *location);
 bool carve_room(const struct Room *room, struct Location *location);
 bool try_place_room(struct Room *room, struct Location *location);
 bool generate_rooms(struct Location *location, int target_room_count);
-void connect_rooms(struct Location *location);
+bool connect_rooms(struct Location *location);
 bool place_location_entrances(struct Location *location);
 bool generate_location(struct Location *location, int room_count);
 bool try_move_player(const struct Location *location, struct Position *player, int dr, int dc);
