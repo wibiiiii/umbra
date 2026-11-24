@@ -94,7 +94,6 @@ bool try_place_room(struct Room *room, struct Location *location) {
 /// overlapping rooms or rooms that do not fit into location will not be placed,
 /// return true if target count was reached
 bool generate_rooms(struct Location *location, int target_room_count) {
-    srand((unsigned int) time(NULL));
     if (target_room_count > MAX_ROOMS || target_room_count < 0) {
         return false;
     }
@@ -290,8 +289,11 @@ bool generate_location(struct Location *location, int room_count) {
     if (!generate_rooms(location, room_count)) {
         return false;
     }
-
-    connect_rooms(location);
+    int attempt = 0;
+    while (!connect_rooms(location) && attempt < 20) {
+        connect_rooms(location);
+        attempt++;
+    }
 
     if (!place_location_entrances(location)) {return false;}
     for (int i = 0; i < location->rooms_count; i++) {
