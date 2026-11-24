@@ -11,4 +11,6 @@ add_executable(umbra
         ui.c
         ui.h
         game.c
-        game.h)
+        game.h
+        player.c
+        player.h)

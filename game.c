@@ -1,6 +1,7 @@
 #include "game.h"
 #include "map.h"
 #include "ui.h"
+#include "player.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -12,19 +13,20 @@ int run_game(void) {
         return 1;
     }
 
-    struct Position player = location.entrance;
+    struct Player player;
+    initialize_player(&player, location.entrance);
 
     while (true) {
 
         int room_index = find_room_at(
-            &location, player.row, player.col
+            &location, player.position.row, player.position.col
         );
         if (room_index >= 0) {
             printf("\nROOM %d\n", room_index + 1);
-            draw_room(&location.rooms[room_index], &player);
+            draw_room(&location.rooms[room_index], &player.position);
         } else {
             puts("\nLOCATION");
-            draw_location(&location, &player);
+            draw_location(&location, &player.position);
         }
         puts("W/A/S/D + Enter to move. Q + Enter to quit.");
 
@@ -58,13 +60,13 @@ int run_game(void) {
                 continue;
         }
         int previous_room = find_room_at(
-            &location, player.row, player.col
+            &location, player.position.row, player.position.col
         );
 
-        bool moved = try_move_player(&location, &player, dr, dc);
+        bool moved = try_move_player(&location, &player.position, dr, dc);
 
         int current_room = find_room_at(
-            &location, player.row, player.col
+            &location, player.position.row, player.position.col
         );
 
         if (moved && current_room != previous_room) {
@@ -75,7 +77,7 @@ int run_game(void) {
             }
         }
     }
-    draw_location(&location, &player);
+    draw_location(&location, &player.position);
     return 0;
 }
 
