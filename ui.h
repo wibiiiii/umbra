@@ -11,7 +11,9 @@ enum Input {
     INPUT_RIGHT,
     INPUT_QUIT
 };
-
+bool terminal_init(void);
+void terminal_restore(void);
+void clear_screen(void);
 enum Input read_input(void);
 void draw_location(const struct Location *location, const struct Position *player);
 void draw_room( const struct Room *room, const struct Position *player);
