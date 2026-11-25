@@ -2,6 +2,7 @@
 #define UMBRA_UI_H
 
 #include "map.h"
+#include "combat.h"
 
 enum Input {
     INPUT_NONE,
@@ -9,13 +10,24 @@ enum Input {
     INPUT_DOWN,
     INPUT_LEFT,
     INPUT_RIGHT,
-    INPUT_QUIT
+    INPUT_QUIT,
+    INPUT_FIGHT,
+    INPUT_ACT,
+    INPUT_SPARE
 };
+
 bool terminal_init(void);
+
 void terminal_restore(void);
+
 void clear_screen(void);
+
 enum Input read_input(void);
+
 void draw_location(const struct Location *location, const struct Position *player);
-void draw_room( const struct Room *room, const struct Position *player);
+
+void draw_room(const struct Room *room, const struct Position *player);
+
+void draw_battle(const struct Player *player, const struct Enemy *enemy);
 
 #endif

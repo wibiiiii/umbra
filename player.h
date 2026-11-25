@@ -19,5 +19,6 @@ void initialize_player(
     struct Player *player,
     struct Position start
 );
+bool gain_experience(struct Player *player, int amount);
 
 #endif

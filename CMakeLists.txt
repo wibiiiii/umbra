@@ -6,11 +6,8 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 add_executable(umbra
         main.c
-        map.c
-        map.h
-        ui.c
-        ui.h
-        game.c
-        game.h
-        player.c
-        player.h)
+        map.c map.h
+        ui.c ui.h
+        game.c game.h
+        player.c player.h
+        combat.c combat.h)

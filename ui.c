@@ -59,6 +59,9 @@ enum Input read_input(void) {
         case 's': case 'S': return INPUT_DOWN;
         case 'a': case 'A': return INPUT_LEFT;
         case 'd': case 'D': return INPUT_RIGHT;
+        case 'f': case 'F': return INPUT_FIGHT;
+        case 'c': case 'C': return INPUT_ACT;
+        case 'p': case 'P': return INPUT_SPARE;
         case 'q': case 'Q':
         case 3:             return INPUT_QUIT;
         default:            return INPUT_NONE;
@@ -92,4 +95,37 @@ void draw_room(const struct Room *room, const struct Position *player) {
         }
         putchar('\n');
     }
+}
+void draw_battle(
+    const struct Player *player,
+    const struct Enemy *enemy
+) {
+    clear_screen();
+
+    printf("=== %s ===\n\n", enemy->name);
+    printf("Your level: %d | XP: %d\n", player->level, player->xp);
+    printf("Enemy HP: %d\n", enemy->hp);
+    printf("Your HP: %d/%d\n\n", player->hp, player->max_hp);
+
+    if (player->hp <= 0) {
+        puts("You were defeated.");
+    } else if (enemy->hp <= 0) {
+        puts("You won!");
+    } else {
+        puts("F - Fight");
+        printf("C - %s\n", enemy->act_name);
+        puts("P - Spare");
+        puts("Q - Quit game");
+
+        printf("\n%s progress: %d/%d\n",
+               enemy->act_name,
+               enemy->act_progress,
+               enemy->acts_required);
+
+        if (enemy->spareable) {
+            printf("%s is ready to be spared.\n", enemy->name);
+        }
+    }
+
+    fflush(stdout);
 }
