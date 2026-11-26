@@ -15,7 +15,7 @@ enum Input {
     INPUT_ACT,
     INPUT_SPARE
 };
-
+void draw_exploration(const struct Location *location, const struct Player *player,const char *message);
 bool terminal_init(void);
 
 void terminal_restore(void);

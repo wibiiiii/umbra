@@ -8,6 +8,74 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#define RUINS_ENCOUNTER_COUNT 2
+
+static bool start_location(
+    struct Location *location,
+    struct Encounter encounters[]
+) {
+    if (!generate_location(location, 5)) {
+        puts("Could not generate the location.");
+        return false;
+    }
+
+    if (location->rooms_count < RUINS_ENCOUNTER_COUNT) {
+        puts("At least two rooms are required.");
+        return false;
+    }
+
+    encounters[0].enemy = create_enemy(ENEMY_NAPSTABLOOK);
+    encounters[1].enemy = create_enemy(ENEMY_TORIEL);
+
+    encounters[0].room_index = rand() % location->rooms_count;
+
+    int second_room = rand() % (location->rooms_count - 1);
+
+    if (second_room >= encounters[0].room_index) {
+        second_room++;
+    }
+
+    encounters[1].room_index = second_room;
+
+    for (int i = 0; i < RUINS_ENCOUNTER_COUNT; i++) {
+        encounters[i].status = ENCOUNTER_UNRESOLVED;
+    }
+
+    return true;
+}
+
+static bool handle_movement(
+    const struct Location *location,
+    struct Player *player,
+    enum Input input
+) {
+    int dr = 0;
+    int dc = 0;
+
+    switch (input) {
+        case INPUT_UP:
+            dr = -1;
+            break;
+
+        case INPUT_DOWN:
+            dr = 1;
+            break;
+
+        case INPUT_LEFT:
+            dc = -1;
+            break;
+
+        case INPUT_RIGHT:
+            dc = 1;
+            break;
+
+        default:
+            return false;
+    }
+
+    return try_move_player(location, &player->position, dr, dc);
+}
+
 static enum BattleResult run_battle(
     struct Player *player,
     struct Enemy *enemy
@@ -18,6 +86,9 @@ static enum BattleResult run_battle(
         enum Input input = read_input();
 
         switch (input) {
+            case INPUT_QUIT:
+                return BATTLE_QUIT;
+
             case INPUT_FIGHT:
                 fight_turn(player, enemy);
                 break;
@@ -48,137 +119,118 @@ static enum BattleResult run_battle(
     return BATTLE_WON;
 }
 
+static bool handle_encounter(
+    struct Player *player,
+    struct Encounter encounters[],
+    int room_index
+) {
+    for (int i = 0; i < RUINS_ENCOUNTER_COUNT; i++) {
+        struct Encounter *encounter = &encounters[i];
+
+        if (room_index != encounter->room_index
+            || encounter->status != ENCOUNTER_UNRESOLVED) {
+            continue;
+        }
+
+        enum BattleResult result = run_battle(
+            player,
+            &encounter->enemy
+        );
+
+        if (result == BATTLE_QUIT) {
+            return false;
+        }
+
+        if (result == BATTLE_LOST) {
+            puts("\nPress any key to close.");
+            fflush(stdout);
+            read_input();
+            return false;
+        }
+
+        if (result == BATTLE_SPARED) {
+            encounter->status = ENCOUNTER_SPARED;
+            printf("\nYou spared %s.\n", encounter->enemy.name);
+        } else {
+            encounter->status = ENCOUNTER_DEFEATED;
+        }
+
+        bool leveled_up = gain_experience(player, 10);
+
+        puts("\nYou gained 10 XP.");
+
+        if (leveled_up) {
+            printf("You reached level %d! HP restored to %d.\n",
+                   player->level,
+                   player->hp);
+        }
+
+        puts("\nPress any key to continue.");
+        fflush(stdout);
+        read_input();
+
+        return true;
+    }
+
+    return true;
+}
+
 int run_game(void) {
     struct Location location;
+    struct Encounter encounters[RUINS_ENCOUNTER_COUNT] = {0};
+
+    if (!start_location(&location, encounters)) {
+        return 1;
+    }
+
     struct Player player;
     initialize_player(&player, location.entrance);
-    struct Encounter encounters[2] = {0};
-
-    encounters[0].enemy = create_enemy(ENEMY_NAPSTABLOOK);
-    encounters[1].enemy = create_enemy(ENEMY_TORIEL);
-    if (!generate_location(&location, 5)) {
-        puts("Could not generate the location.");
-        return 1;
-    }
-    if (location.rooms_count < 2) {
-        puts("At least two rooms are required.");
-        return 1;
-    }
-    player.position = location.entrance;
-
-    encounters[0].room_index = rand() % location.rooms_count;
-
-    int second_room = rand() % (location.rooms_count - 1);
-
-    if (second_room >= encounters[0].room_index) {
-        second_room++;
-    }
-
-    encounters[1].room_index = second_room;
-
 
     if (!terminal_init()) {
-        puts("Could not initialize the terminal. Run Umbra in a Windows terminal.");
+        puts("Could not initialize the terminal. "
+             "Run Umbra in a Windows terminal.");
         return 1;
     }
 
     const char *message = "";
 
     while (true) {
-        int previous_room = find_room_at(&location, player.position.row, player.position.col);
-
-        clear_screen();
-        if (previous_room >= 0) {
-            printf("ROOM %d\n", previous_room + 1);
-            draw_room(&location.rooms[previous_room], &player.position);
-        } else {
-            puts("LOCATION");
-            draw_location(&location, &player.position);
-        }
-        printf("%s\n", message);
-        puts("W/A/S/D or arrows to move, Q to quit.");
-        fflush(stdout);
+        draw_exploration(&location, &player, message);
         message = "";
 
         enum Input input = read_input();
-        if (input == INPUT_QUIT) break;
 
-        int dr = 0, dc = 0;
-        switch (input) {
-            case INPUT_UP: dr = -1;
-                break;
-            case INPUT_DOWN: dr = 1;
-                break;
-            case INPUT_LEFT: dc = -1;
-                break;
-            case INPUT_RIGHT: dc = 1;
-                break;
-            default: continue;
-        }
-
-        bool moved = try_move_player(&location, &player.position, dr, dc);
-
-        int current_room = find_room_at(&location, player.position.row, player.position.col);
-
-        if (moved && current_room != previous_room) {
-            message = current_room >= 0 ? "You entered a room." : "You left the room.";
-        }
-
-        for (int i = 0; i < 2; i++) {
-            struct Encounter *encounter = &encounters[i];
-
-            if (current_room != encounter->room_index
-                || encounter->status != ENCOUNTER_UNRESOLVED) {
-                continue;
-            }
-
-            enum BattleResult result = run_battle(
-                &player,
-                &encounter->enemy
-            );
-
-            if (result == BATTLE_QUIT) {
-                terminal_restore();
-                return 0;
-            }
-
-            if (result == BATTLE_LOST) {
-                puts("\nPress any key to close.");
-                fflush(stdout);
-                read_input();
-
-                terminal_restore();
-                return 0;
-            }
-
-            if (result == BATTLE_SPARED) {
-                encounter->status = ENCOUNTER_SPARED;
-                printf("\nYou spared %s.\n", encounter->enemy.name);
-            } else {
-                encounter->status = ENCOUNTER_DEFEATED;
-            }
-
-            puts("\nPress any key to continue.");
-            fflush(stdout);
-            read_input();
-
+        if (input == INPUT_QUIT) {
             break;
         }
 
-        bool leveled_up = gain_experience(&player, 10);
+        int previous_room = find_room_at(
+            &location,
+            player.position.row,
+            player.position.col
+        );
 
-        puts("\nYou gained 10 XP.");
-
-        if (leveled_up) {
-            printf("You reached level %d! HP restored to %d.\n",
-                   player.level,
-                   player.hp);
+        if (!handle_movement(&location, &player, input)) {
+            continue;
         }
-        
-        puts("\nPress any key to continue.");
-        fflush(stdout);
-        read_input();
+
+        int current_room = find_room_at(
+            &location,
+            player.position.row,
+            player.position.col
+        );
+
+        if (current_room != previous_room) {
+            message = current_room >= 0
+                ? "You entered a room."
+                : "You left the room.";
+        }
+
+        if (!handle_encounter(&player, encounters, current_room)) {
+            break;
+        }
     }
+
     terminal_restore();
     return 0;
 }

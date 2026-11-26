@@ -129,3 +129,29 @@ void draw_battle(
 
     fflush(stdout);
 }
+
+void draw_exploration(
+    const struct Location *location,
+    const struct Player *player,
+    const char *message
+) {
+    int room_index = find_room_at(
+        location,
+        player->position.row,
+        player->position.col
+    );
+
+    clear_screen();
+
+    if (room_index >= 0) {
+        printf("ROOM %d\n", room_index + 1);
+        draw_room(&location->rooms[room_index], &player->position);
+    } else {
+        puts("LOCATION");
+        draw_location(location, &player->position);
+    }
+
+    printf("%s\n", message);
+    puts("W/A/S/D or arrows to move, Q to quit.");
+    fflush(stdout);
+}
