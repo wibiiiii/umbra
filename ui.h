@@ -3,6 +3,7 @@
 
 #include "map.h"
 #include "combat.h"
+#include "game.h"
 
 enum Input {
     INPUT_NONE,
@@ -15,7 +16,12 @@ enum Input {
     INPUT_ACT,
     INPUT_SPARE
 };
-void draw_exploration(const struct Location *location, const struct Player *player,const char *message);
+void draw_exploration(
+    const struct Location *location,
+    const struct Player *player,
+    enum LocationType type,
+    const char *message
+);
 bool terminal_init(void);
 
 void terminal_restore(void);

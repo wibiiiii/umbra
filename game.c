@@ -8,24 +8,51 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define RUINS_ENCOUNTER_COUNT 2
+#define ENCOUNTERS_PER_LOCATION 2
 
 static bool start_location(
     struct Location *location,
-    struct Encounter encounters[]
+    struct Encounter encounters[],
+    enum LocationType type
 ) {
-    if (!generate_location(location, 5)) {
+    bool generated = false;
+
+    for (int attempt = 0; attempt < 50; attempt++) {
+        if (generate_location(location, 5)) {
+            generated = true;
+            break;
+        }
+    }
+
+    if (!generated) {
         puts("Could not generate the location.");
         return false;
     }
 
-    if (location->rooms_count < RUINS_ENCOUNTER_COUNT) {
+    if (location->rooms_count < ENCOUNTERS_PER_LOCATION) {
         puts("At least two rooms are required.");
         return false;
     }
 
-    encounters[0].enemy = create_enemy(ENEMY_NAPSTABLOOK);
-    encounters[1].enemy = create_enemy(ENEMY_TORIEL);
+    switch (type) {
+        case LOCATION_RUINS:
+            encounters[0].enemy = create_enemy(ENEMY_NAPSTABLOOK);
+            encounters[1].enemy = create_enemy(ENEMY_TORIEL);
+            break;
+
+        case LOCATION_SNOWDIN:
+            encounters[0].enemy = create_enemy(ENEMY_GREATER_DOG);
+            encounters[1].enemy = create_enemy(ENEMY_PAPYRUS);
+            break;
+
+        case LOCATION_WATERFALL:
+            encounters[0].enemy = create_enemy(ENEMY_SHYREN);
+            encounters[1].enemy = create_enemy(ENEMY_UNDYNE);
+            break;
+
+        default:
+            return false;
+    }
 
     encounters[0].room_index = rand() % location->rooms_count;
 
@@ -37,7 +64,7 @@ static bool start_location(
 
     encounters[1].room_index = second_room;
 
-    for (int i = 0; i < RUINS_ENCOUNTER_COUNT; i++) {
+    for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
         encounters[i].status = ENCOUNTER_UNRESOLVED;
     }
 
@@ -124,7 +151,7 @@ static bool handle_encounter(
     struct Encounter encounters[],
     int room_index
 ) {
-    for (int i = 0; i < RUINS_ENCOUNTER_COUNT; i++) {
+    for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
         struct Encounter *encounter = &encounters[i];
 
         if (room_index != encounter->room_index
@@ -175,11 +202,24 @@ static bool handle_encounter(
     return true;
 }
 
+static bool all_encounters_resolved(
+    const struct Encounter encounters[]
+) {
+    for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
+        if (encounters[i].status == ENCOUNTER_UNRESOLVED) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 int run_game(void) {
     struct Location location;
-    struct Encounter encounters[RUINS_ENCOUNTER_COUNT] = {0};
+    struct Encounter encounters[ENCOUNTERS_PER_LOCATION] = {0};
+    enum LocationType current_location = LOCATION_RUINS;
 
-    if (!start_location(&location, encounters)) {
+    if (!start_location(&location, encounters, current_location)) {
         return 1;
     }
 
@@ -188,14 +228,15 @@ int run_game(void) {
 
     if (!terminal_init()) {
         puts("Could not initialize the terminal. "
-             "Run Umbra in a Windows terminal.");
+            "Run Umbra in a Windows terminal.");
         return 1;
     }
 
     const char *message = "";
+    int exit_code = 0;
 
     while (true) {
-        draw_exploration(&location, &player, message);
+        draw_exploration(&location, &player, current_location, message);
         message = "";
 
         enum Input input = read_input();
@@ -222,15 +263,61 @@ int run_game(void) {
 
         if (current_room != previous_room) {
             message = current_room >= 0
-                ? "You entered a room."
-                : "You left the room.";
+                          ? "You entered a room."
+                          : "You left the room.";
         }
 
         if (!handle_encounter(&player, encounters, current_room)) {
             break;
         }
+        bool at_exit =
+                player.position.row == location.exit.row
+                && player.position.col == location.exit.col;
+
+        if (at_exit) {
+            if (!all_encounters_resolved(encounters)) {
+                message = "Resolve both encounters before leaving.";
+                continue;
+            }
+
+            if (current_location == LOCATION_WATERFALL) {
+                clear_screen();
+                puts("You made it through Waterfall!");
+                puts("Thank you for playing Umbra.");
+                puts("\nPress any key to close.");
+                fflush(stdout);
+                read_input();
+                break;
+            }
+
+            enum LocationType next_location;
+
+            if (current_location == LOCATION_RUINS) {
+                next_location = LOCATION_SNOWDIN;
+            } else {
+                next_location = LOCATION_WATERFALL;
+            }
+
+            if (!start_location(&location, encounters, next_location)) {
+                puts("\nPress any key to close.");
+                fflush(stdout);
+                read_input();
+
+                exit_code = 1;
+                break;
+            }
+
+            current_location = next_location;
+            player.position = location.entrance;
+
+            if (current_location == LOCATION_SNOWDIN) {
+                message = "You entered Snowdin.";
+            } else {
+                message = "You entered Waterfall.";
+            }
+        }
     }
 
     terminal_restore();
-    return 0;
+    return exit_code;;
 }

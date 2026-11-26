@@ -7,7 +7,11 @@ enum BattleResult {
     BATTLE_QUIT,
     BATTLE_SPARED,
 };
-
+enum LocationType {
+    LOCATION_RUINS,
+    LOCATION_SNOWDIN,
+    LOCATION_WATERFALL
+};
 int run_game(void);
 
 
