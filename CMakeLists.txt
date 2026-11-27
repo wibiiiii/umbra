@@ -11,4 +11,5 @@ add_executable(umbra
         game.c game.h
         player.c player.h
         combat.c combat.h
-        save.c save.h)
+        save.c save.h
+        dialogue.c dialogue.h)

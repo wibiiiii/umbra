@@ -4,6 +4,7 @@
 #include "player.h"
 #include "combat.h"
 #include "save.h"
+#include "dialogue.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -149,13 +150,27 @@ static enum BattleResult run_battle(
 static bool handle_encounter(
     struct Player *player,
     struct Encounter encounters[],
-    int room_index
+    int room_index,
+    bool talk_requested
 ) {
     for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
         struct Encounter *encounter = &encounters[i];
 
         if (room_index != encounter->room_index
             || encounter->status != ENCOUNTER_UNRESOLVED) {
+            continue;
+        }
+        if (encounter->enemy.type == ENEMY_TORIEL) {
+            if (!talk_requested) {
+                return true;
+            }
+
+            enum DialogueResult dialogue = run_toriel_dialogue();
+
+            if (dialogue != DIALOGUE_LEAVE) {
+                return true;
+            }
+        } else if (talk_requested) {
             continue;
         }
 
@@ -236,6 +251,23 @@ int run_game(void) {
     while (true) {
         draw_exploration(&game.location, &game.player, game.current_location, message);
         message = "";
+        int visible_room = find_room_at(
+            &game.location,
+            game.player.position.row,
+            game.player.position.col
+        );
+
+        for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
+            const struct Encounter *encounter = &game.encounters[i];
+
+            if (visible_room == encounter->room_index &&
+                encounter->enemy.type == ENEMY_TORIEL &&
+                encounter->status == ENCOUNTER_UNRESOLVED) {
+                puts("Toriel is here. Press T to talk.");
+            }
+        }
+
+        fflush(stdout);
 
         enum Input input = read_input();
 
@@ -263,6 +295,24 @@ int run_game(void) {
 
             continue;
         }
+        if (input == INPUT_TALK) {
+            int room_index = find_room_at(
+                &game.location,
+                game.player.position.row,
+                game.player.position.col
+            );
+
+            if (!handle_encounter(
+                &game.player,
+                game.encounters,
+                room_index,
+                true
+            )) {
+                break;
+            }
+
+            continue;
+        }
 
         int previous_room = find_room_at(
             &game.location,
@@ -286,7 +336,7 @@ int run_game(void) {
                           : "You left the room.";
         }
 
-        if (!handle_encounter(&game.player, game.encounters, current_room)) {
+        if (!handle_encounter(&game.player, game.encounters, current_room, false)) {
             break;
         }
         bool at_exit =

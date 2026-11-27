@@ -17,13 +17,19 @@ enum Input {
     INPUT_SPARE,
     INPUT_SAVE,
     INPUT_LOAD,
+    INPUT_CHOICE_1,
+    INPUT_CHOICE_2,
+    INPUT_CHOICE_3,
+    INPUT_TALK,
 };
+
 void draw_exploration(
     const struct Location *location,
     const struct Player *player,
     enum LocationType type,
     const char *message
 );
+
 bool terminal_init(void);
 
 void terminal_restore(void);

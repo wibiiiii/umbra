@@ -65,6 +65,10 @@ enum Input read_input(void) {
         case 'c': case 'C': return INPUT_ACT;
         case 'p': case 'P': return INPUT_SPARE;
         case 'l': case 'L': return INPUT_LOAD;
+        case 't': case 'T': return INPUT_TALK;
+        case '1':           return INPUT_CHOICE_1;
+        case '2':           return INPUT_CHOICE_2;
+        case '3':           return INPUT_CHOICE_3;
         case 'q': case 'Q':
         case 3:             return INPUT_QUIT;
         case 19:            return INPUT_SAVE;
