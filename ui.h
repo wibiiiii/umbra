@@ -14,7 +14,8 @@ enum Input {
     INPUT_QUIT,
     INPUT_FIGHT,
     INPUT_ACT,
-    INPUT_SPARE
+    INPUT_SPARE,
+    INPUT_SAVE,
 };
 void draw_exploration(
     const struct Location *location,

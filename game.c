@@ -3,12 +3,12 @@
 #include "ui.h"
 #include "player.h"
 #include "combat.h"
+#include "save.h"
 
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define ENCOUNTERS_PER_LOCATION 2
 
 static bool start_location(
     struct Location *location,
@@ -215,16 +215,16 @@ static bool all_encounters_resolved(
 }
 
 int run_game(void) {
-    struct Location location;
-    struct Encounter encounters[ENCOUNTERS_PER_LOCATION] = {0};
-    enum LocationType current_location = LOCATION_RUINS;
+    struct GameState game = {0};
+    game.current_location = LOCATION_RUINS;
 
-    if (!start_location(&location, encounters, current_location)) {
+
+    if (!start_location(&game.location, game.encounters, game.current_location)) {
         return 1;
     }
 
     struct Player player;
-    initialize_player(&player, location.entrance);
+    initialize_player(&player, game.location.entrance);
 
     if (!terminal_init()) {
         puts("Could not initialize the terminal. "
@@ -236,7 +236,7 @@ int run_game(void) {
     int exit_code = 0;
 
     while (true) {
-        draw_exploration(&location, &player, current_location, message);
+        draw_exploration(&game.location, &player, game.current_location, message);
         message = "";
 
         enum Input input = read_input();
@@ -244,19 +244,28 @@ int run_game(void) {
         if (input == INPUT_QUIT) {
             break;
         }
+        if (input == INPUT_SAVE) {
+            if (save_game(&game, "umbra.sav")) {
+                message = "Game saved.";
+            } else {
+                message = "Could not save the game.";
+            }
+
+            continue;
+        }
 
         int previous_room = find_room_at(
-            &location,
+            &game.location,
             player.position.row,
             player.position.col
         );
 
-        if (!handle_movement(&location, &player, input)) {
+        if (!handle_movement(&game.location, &player, input)) {
             continue;
         }
 
         int current_room = find_room_at(
-            &location,
+            &game.location,
             player.position.row,
             player.position.col
         );
@@ -267,20 +276,20 @@ int run_game(void) {
                           : "You left the room.";
         }
 
-        if (!handle_encounter(&player, encounters, current_room)) {
+        if (!handle_encounter(&player, game.encounters, current_room)) {
             break;
         }
         bool at_exit =
-                player.position.row == location.exit.row
-                && player.position.col == location.exit.col;
+                player.position.row == game.location.exit.row
+                && player.position.col == game.location.exit.col;
 
         if (at_exit) {
-            if (!all_encounters_resolved(encounters)) {
+            if (!all_encounters_resolved(game.encounters)) {
                 message = "Resolve both encounters before leaving.";
                 continue;
             }
 
-            if (current_location == LOCATION_WATERFALL) {
+            if (game.current_location == LOCATION_WATERFALL) {
                 clear_screen();
                 puts("You made it through Waterfall!");
                 puts("Thank you for playing Umbra.");
@@ -292,13 +301,13 @@ int run_game(void) {
 
             enum LocationType next_location;
 
-            if (current_location == LOCATION_RUINS) {
+            if (game.current_location == LOCATION_RUINS) {
                 next_location = LOCATION_SNOWDIN;
             } else {
                 next_location = LOCATION_WATERFALL;
             }
 
-            if (!start_location(&location, encounters, next_location)) {
+            if (!start_location(&game.location, game.encounters, next_location)) {
                 puts("\nPress any key to close.");
                 fflush(stdout);
                 read_input();
@@ -307,10 +316,10 @@ int run_game(void) {
                 break;
             }
 
-            current_location = next_location;
-            player.position = location.entrance;
+            game.current_location = next_location;
+            player.position = game.location.entrance;
 
-            if (current_location == LOCATION_SNOWDIN) {
+            if (game.current_location == LOCATION_SNOWDIN) {
                 message = "You entered Snowdin.";
             } else {
                 message = "You entered Waterfall.";
