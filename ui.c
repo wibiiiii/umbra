@@ -64,6 +64,7 @@ enum Input read_input(void) {
         case 'f': case 'F': return INPUT_FIGHT;
         case 'c': case 'C': return INPUT_ACT;
         case 'p': case 'P': return INPUT_SPARE;
+        case 'l': case 'L': return INPUT_LOAD;
         case 'q': case 'Q':
         case 3:             return INPUT_QUIT;
         case 19:            return INPUT_SAVE;
@@ -162,6 +163,6 @@ void draw_exploration(
     }
 
     printf("%s\n", message);
-    puts("W/A/S/D or arrows to move, Ctrl+S to save, Q to quit.");
+    puts("W/A/S/D or arrows: move | Ctrl+S: save | L: load | Q: quit");
     fflush(stdout);
 }

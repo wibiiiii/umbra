@@ -223,20 +223,18 @@ int run_game(void) {
         return 1;
     }
 
-    struct Player player;
-    initialize_player(&player, game.location.entrance);
-
     if (!terminal_init()) {
         puts("Could not initialize the terminal. "
             "Run Umbra in a Windows terminal.");
         return 1;
     }
+    initialize_player(&game.player, game.location.entrance);
 
     const char *message = "";
     int exit_code = 0;
 
     while (true) {
-        draw_exploration(&game.location, &player, game.current_location, message);
+        draw_exploration(&game.location, &game.player, game.current_location, message);
         message = "";
 
         enum Input input = read_input();
@@ -253,21 +251,33 @@ int run_game(void) {
 
             continue;
         }
+        if (input == INPUT_LOAD) {
+            if (load_game(&game, "umbra.sav")) {
+                message = "Game loaded.";
+            } else {
+                puts("Loading failed. Press any key to continue.");
+                fflush(stdout);
+                read_input();
+                message = "Could not load the save.";
+            }
+
+            continue;
+        }
 
         int previous_room = find_room_at(
             &game.location,
-            player.position.row,
-            player.position.col
+            game.player.position.row,
+            game.player.position.col
         );
 
-        if (!handle_movement(&game.location, &player, input)) {
+        if (!handle_movement(&game.location, &game.player, input)) {
             continue;
         }
 
         int current_room = find_room_at(
             &game.location,
-            player.position.row,
-            player.position.col
+            game.player.position.row,
+            game.player.position.col
         );
 
         if (current_room != previous_room) {
@@ -276,12 +286,12 @@ int run_game(void) {
                           : "You left the room.";
         }
 
-        if (!handle_encounter(&player, game.encounters, current_room)) {
+        if (!handle_encounter(&game.player, game.encounters, current_room)) {
             break;
         }
         bool at_exit =
-                player.position.row == game.location.exit.row
-                && player.position.col == game.location.exit.col;
+                game.player.position.row == game.location.exit.row
+                && game.player.position.col == game.location.exit.col;
 
         if (at_exit) {
             if (!all_encounters_resolved(game.encounters)) {
@@ -317,7 +327,7 @@ int run_game(void) {
             }
 
             game.current_location = next_location;
-            player.position = game.location.entrance;
+            game.player.position = game.location.entrance;
 
             if (game.current_location == LOCATION_SNOWDIN) {
                 message = "You entered Snowdin.";
