@@ -11,9 +11,13 @@ enum UiColor {
     UI_WALL = 1,
     UI_PLAYER,
     UI_DOOR,
-    UI_EXIT
+    UI_EXIT,
+    UI_RUINS,
+    UI_SNOWDIN,
+    UI_WATERFALL,
+    UI_WATERFALL_TITLE
 };
-
+static int location_wall_color = UI_WALL;
 static bool colors_enabled = false;
 
 void clear_screen(void) {
@@ -47,6 +51,10 @@ bool terminal_init(void) {
         init_pair(UI_PLAYER, COLOR_RED, COLOR_BLACK);
         init_pair(UI_DOOR, COLOR_YELLOW, COLOR_BLACK);
         init_pair(UI_EXIT, COLOR_GREEN, COLOR_BLACK);
+        init_pair(UI_RUINS, COLOR_MAGENTA, COLOR_BLACK);
+        init_pair(UI_SNOWDIN, COLOR_WHITE, COLOR_BLACK);
+        init_pair(UI_WATERFALL, COLOR_CYAN, COLOR_BLACK);
+        init_pair(UI_WATERFALL_TITLE, COLOR_BLUE, COLOR_BLACK);
 
         colors_enabled = true;
     }
@@ -117,7 +125,7 @@ static void draw_tile(char tile) {
 
     switch (tile) {
         case '#':
-            color = UI_WALL;
+            color = location_wall_color;
             break;
 
         case '@':
@@ -262,6 +270,25 @@ void draw_battle(
 
     refresh();
 }
+static int apply_location_theme(enum LocationType type) {
+    switch (type) {
+        case LOCATION_RUINS:
+            location_wall_color = UI_RUINS;
+            return UI_RUINS;
+
+        case LOCATION_SNOWDIN:
+            location_wall_color = UI_SNOWDIN;
+            return UI_WATERFALL;
+
+        case LOCATION_WATERFALL:
+            location_wall_color = UI_WATERFALL;
+            return UI_WATERFALL_TITLE;
+
+        default:
+            location_wall_color = UI_WALL;
+            return UI_WALL;
+    }
+}
 
 void draw_exploration(
     const struct Location *location,
@@ -274,7 +301,20 @@ void draw_exploration(
     );
 
     clear_screen();
+
+    int heading_color = apply_location_theme(type);
+
+    if (colors_enabled) {
+        attron(COLOR_PAIR(heading_color));
+    }
+
+    attron(A_BOLD);
     printw("=== %s ===\n", location_name(type));
+    attroff(A_BOLD);
+
+    if (colors_enabled) {
+        attroff(COLOR_PAIR(heading_color));
+    }
     printw(
     "HP: %d/%d | LV: %d | XP: %d\n",
     player->hp,
