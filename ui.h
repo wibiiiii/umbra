@@ -22,6 +22,7 @@ enum Input {
     INPUT_CHOICE_2,
     INPUT_CHOICE_3,
     INPUT_TALK,
+    INPUT_CONFIRM,
 };
 
 void draw_exploration(
@@ -33,7 +34,12 @@ void draw_exploration(
 #define ARENA_HEIGHT 10
 #define ARENA_WIDTH 30
 
-void draw_arena(const struct Position *soul, const struct Position bullets[], int bullet_count, int hp);
+void draw_arena(const struct Position *soul, const struct Position bullets[], int bullet_count, int hp, bool protected);
+
+#define ATTACK_BAR_WIDTH 31
+
+void draw_attack_bar(int marker);
+void draw_attack_result(const struct Player *player,const struct Enemy *enemy,int strength,int damage);
 
 bool terminal_init(void);
 

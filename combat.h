@@ -39,5 +39,5 @@ void enemy_attack(struct Player *player, const struct Enemy *enemy);
 void act_turn(struct Player *player, struct Enemy *enemy);
 int calculate_damage(int attack, int defense);
 struct Enemy create_enemy(enum EnemyType type);
-void fight_turn(struct Player *player, struct Enemy *enemy);
+void fight_turn(struct Player *player,struct Enemy *enemy,int strength);
 #endif

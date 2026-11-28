@@ -96,6 +96,8 @@ enum Input read_input(void) {
 
         case 19:
             return INPUT_SAVE;
+        case ' ':
+            return INPUT_CONFIRM;
 
         default:
             return INPUT_NONE;
@@ -149,7 +151,8 @@ void draw_arena(
     const struct Position *soul,
     const struct Position bullets[],
     int bullet_count,
-    int hp
+    int hp,
+    bool protected
 ) {
     clear_screen();
 
@@ -174,14 +177,20 @@ void draw_arena(
 
             if (border) {
                 addch('#');
-            } else if (row == soul->row + 1 &&
-                       col == soul->col + 1) {
+            } else if (row == soul->row + 1 && col == soul->col + 1) {
+                if (protected) {
+                    attron(A_REVERSE);
+                }
                 draw_tile('@');
-                       } else if (has_bullet) {
-                           addch('*');
-                       } else {
-                           addch(' ');
-                       }
+
+                if (protected) {
+                    attroff(A_REVERSE);
+                }
+            } else if (has_bullet) {
+                addch('*');
+            } else {
+                addch(' ');
+            }
         }
 
         addch('\n');
@@ -276,5 +285,67 @@ void draw_exploration(
 
     printw("%s\n", message);
     addstr("W/A/S/D or arrows: move | Ctrl+S: save | L: load | Q: quit\n");
+    refresh();
+}
+void draw_attack_bar(int marker) {
+    clear_screen();
+
+    addstr("FIGHT\n");
+    addstr("Press SPACE when the marker reaches the centre.\n");
+    addstr("Q to quit.\n\n");
+
+    int centre = ATTACK_BAR_WIDTH / 2;
+
+    /* A target indicator above the centre. */
+    for (int col = 0; col < centre + 1; col++) {
+        addch(' ');
+    }
+    addstr("v\n");
+
+    addch('[');
+
+    for (int col = 0; col < ATTACK_BAR_WIDTH; col++) {
+        if (col == marker) {
+            addch('|');
+        } else if (abs(col - centre) <= 2) {
+            addch('=');
+        } else {
+            addch('-');
+        }
+    }
+
+    addstr("]\n");
+    refresh();
+}
+void draw_attack_result(
+    const struct Player *player,
+    const struct Enemy *enemy,
+    int strength,
+    int damage
+) {
+    draw_battle(player, enemy);
+
+    addch('\n');
+
+    switch (strength) {
+        case 0:
+            addstr("Miss! You waited too long.\n");
+            break;
+
+        case 1:
+            addstr("Weak hit.\n");
+            break;
+
+        case 2:
+            addstr("Good hit!\n");
+            break;
+
+        case 3:
+            addstr("Perfect hit!\n");
+            break;
+    }
+
+    printw("You dealt %d damage.\n", damage);
+    addstr("Press any key to continue.\n");
     refresh();
 }

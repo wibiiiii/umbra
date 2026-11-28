@@ -120,6 +120,12 @@ static bool touches_bullet(
     return false;
 }
 
+static bool uses_horizontal_bullets(enum EnemyType type) {
+    return type == ENEMY_GREATER_DOG ||
+           type == ENEMY_PAPYRUS ||
+           type == ENEMY_UNDYNE;
+}
+
 static bool run_enemy_turn(
     struct Player *player,
     const struct Enemy *enemy
@@ -133,9 +139,16 @@ static bool run_enemy_turn(
 
     struct Position bullets[BULLET_COUNT];
 
+    bool horizontal = uses_horizontal_bullets(enemy->type);
+
     for (int i = 0; i < BULLET_COUNT; i++) {
-        bullets[i].row = -(i * 2);
-        bullets[i].col = rand() % ARENA_WIDTH;
+        if (horizontal) {
+            bullets[i].row = rand() % ARENA_HEIGHT;
+            bullets[i].col = -(i * 2);
+        } else {
+            bullets[i].row = -(i * 2);
+            bullets[i].col = rand() % ARENA_WIDTH;
+        }
     }
 
     int damage = enemy->attack - player->defense;
@@ -149,7 +162,7 @@ static bool run_enemy_turn(
     bool quit_requested = false;
 
     nodelay(stdscr, TRUE);
-    draw_arena(&soul, bullets, BULLET_COUNT, player->hp);
+    draw_arena(&soul, bullets, BULLET_COUNT, player->hp, false);
 
     for (int frame = 0; frame < 100 && player->hp > 0; frame++) {
         enum Input input = read_input();
@@ -189,16 +202,27 @@ static bool run_enemy_turn(
         );
 
         bullet_timer++;
+        
+        int movement_interval = horizontal ? 2 : 4;
 
-        if (bullet_timer >= 4) {
+        if (bullet_timer >= movement_interval) {
             bullet_timer = 0;
 
             for (int i = 0; i < BULLET_COUNT; i++) {
-                bullets[i].row++;
+                if (horizontal) {
+                    bullets[i].col++;
 
-                if (bullets[i].row >= ARENA_HEIGHT) {
-                    bullets[i].row = 0;
-                    bullets[i].col = rand() % ARENA_WIDTH;
+                    if (bullets[i].col >= ARENA_WIDTH) {
+                        bullets[i].col = 0;
+                        bullets[i].row = rand() % ARENA_HEIGHT;
+                    }
+                } else {
+                    bullets[i].row++;
+
+                    if (bullets[i].row >= ARENA_HEIGHT) {
+                        bullets[i].row = 0;
+                        bullets[i].col = rand() % ARENA_WIDTH;
+                    }
                 }
             }
         }
@@ -212,8 +236,8 @@ static bool run_enemy_turn(
 
             protection = 20;
         }
-
-        draw_arena(&soul, bullets, BULLET_COUNT, player->hp);
+        bool protected = protection > 0 && (protection / 2) % 2 == 0;
+        draw_arena(&soul, bullets, BULLET_COUNT, player->hp, protected);
         napms(50);
     }
 
@@ -221,6 +245,50 @@ static bool run_enemy_turn(
     flushinp();
 
     return !quit_requested;
+}
+
+static int run_attack_bar(void) {
+    int strength = 0;
+
+    flushinp();
+    nodelay(stdscr, TRUE);
+
+    for (int marker = 0; marker < ATTACK_BAR_WIDTH; marker++) {
+        draw_attack_bar(marker);
+
+        /* Keep each position visible for about 80 ms. */
+        for (int tick = 0; tick < 4; tick++) {
+            enum Input input = read_input();
+
+            if (input == INPUT_QUIT) {
+                strength = -1;
+                goto finished;
+            }
+
+            if (input == INPUT_CONFIRM) {
+                int centre = ATTACK_BAR_WIDTH / 2;
+                int distance = abs(marker - centre);
+
+                if (distance <= 2) {
+                    strength = 3;
+                } else if (distance <= 6) {
+                    strength = 2;
+                } else {
+                    strength = 1;
+                }
+
+                goto finished;
+            }
+
+            napms(20);
+        }
+    }
+
+    finished:
+        nodelay(stdscr, FALSE);
+    flushinp();
+
+    return strength;
 }
 
 static enum BattleResult run_battle(
@@ -236,9 +304,27 @@ static enum BattleResult run_battle(
             case INPUT_QUIT:
                 return BATTLE_QUIT;
 
-            case INPUT_FIGHT:
-                fight_turn(player, enemy);
+            case INPUT_FIGHT: {
+                int strength = run_attack_bar();
+
+                if (strength == -1) {
+                    return BATTLE_QUIT;
+                }
+
+                int previous_hp = enemy->hp;
+
+                fight_turn(player, enemy, strength);
+
+                int damage = previous_hp - enemy->hp;
+
+                draw_attack_result(player, enemy, strength, damage);
+
+                if (read_input() == INPUT_QUIT) {
+                    return BATTLE_QUIT;
+                }
+
                 break;
+            }
 
             case INPUT_ACT:
                 act_turn(player, enemy);
