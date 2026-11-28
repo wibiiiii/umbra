@@ -27,11 +27,15 @@ static int read_choice(int option_count) {
         }
     }
 }
-
+static void draw_toriel_dialogue_header(void) {
+    clear_screen();
+    addstr("=== TORIEL ===\n\n");
+    draw_enemy_portrait(ENEMY_TORIEL);
+}
 enum DialogueResult run_toriel_dialogue(void) {
     clear_screen();
 
-    addstr("TORIEL\n");
+    draw_toriel_dialogue_header();
     addstr("\"Oh, did you want something?\"\n");
     addstr("\n");
     addstr("1. Can we talk?\n");
@@ -49,7 +53,7 @@ enum DialogueResult run_toriel_dialogue(void) {
     enum DialogueResult result;
 
     clear_screen();
-    addstr("TORIEL\n");
+    draw_toriel_dialogue_header();
 
     if (choice == 1) {
         addstr("\"Did you want to hear about the book I am reading?\"\n");
@@ -67,7 +71,7 @@ enum DialogueResult run_toriel_dialogue(void) {
         }
 
         clear_screen();
-        addstr("TORIEL\n");
+        draw_toriel_dialogue_header();
 
         if (choice == 1) {
             addstr("\"It is called '72 Uses for Snails.'\"\n");
@@ -111,7 +115,7 @@ enum DialogueResult run_toriel_dialogue(void) {
         }
 
         clear_screen();
-        addstr("TORIEL\n");
+        draw_toriel_dialogue_header();
 
         if (choice == 1) {
             addstr("\"I am glad to have you living here.\"\n");
