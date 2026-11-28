@@ -30,6 +30,10 @@ void draw_exploration(
     enum LocationType type,
     const char *message
 );
+#define ARENA_HEIGHT 10
+#define ARENA_WIDTH 30
+
+void draw_arena(const struct Position *soul, const struct Position bullets[], int bullet_count, int hp);
 
 bool terminal_init(void);
 

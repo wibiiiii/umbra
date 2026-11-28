@@ -41,7 +41,6 @@ void fight_turn(struct Player *player, struct Enemy *enemy) {
         return;
     }
 
-    enemy_attack(player, enemy);
 }
 void act_turn(struct Player *player, struct Enemy *enemy) {
     if (player->hp <= 0 || enemy->hp <= 0) {
@@ -54,8 +53,7 @@ void act_turn(struct Player *player, struct Enemy *enemy) {
 
     enemy->spareable =
         enemy->act_progress >= enemy->acts_required;
-
-    enemy_attack(player, enemy);
+    
 }
 
 struct Enemy create_enemy(enum EnemyType type) {

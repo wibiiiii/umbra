@@ -105,6 +105,124 @@ static bool handle_movement(
     return try_move_player(location, &player->position, dr, dc);
 }
 
+static bool touches_bullet(
+    const struct Position *soul,
+    const struct Position bullets[],
+    int bullet_count
+) {
+    for (int i = 0; i < bullet_count; i++) {
+        if (soul->row == bullets[i].row &&
+            soul->col == bullets[i].col) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool run_enemy_turn(
+    struct Player *player,
+    const struct Enemy *enemy
+) {
+    struct Position soul = {
+        .row = ARENA_HEIGHT / 2,
+        .col = ARENA_WIDTH / 2
+    };
+
+    enum { BULLET_COUNT = 5 };
+
+    struct Position bullets[BULLET_COUNT];
+
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        bullets[i].row = -(i * 2);
+        bullets[i].col = rand() % ARENA_WIDTH;
+    }
+
+    int damage = enemy->attack - player->defense;
+
+    if (damage < 1) {
+        damage = 1;
+    }
+
+    int bullet_timer = 0;
+    int protection = 0;
+    bool quit_requested = false;
+
+    nodelay(stdscr, TRUE);
+    draw_arena(&soul, bullets, BULLET_COUNT, player->hp);
+
+    for (int frame = 0; frame < 100 && player->hp > 0; frame++) {
+        enum Input input = read_input();
+
+        if (input == INPUT_QUIT) {
+            quit_requested = true;
+            break;
+        }
+
+        if (protection > 0) {
+            protection--;
+        }
+
+        int next_row = soul.row;
+        int next_col = soul.col;
+
+        switch (input) {
+            case INPUT_UP: next_row--;
+                break;
+            case INPUT_DOWN: next_row++;
+                break;
+            case INPUT_LEFT: next_col--;
+                break;
+            case INPUT_RIGHT: next_col++;
+                break;
+            default: break;
+        }
+
+        if (next_row >= 0 && next_row < ARENA_HEIGHT &&
+            next_col >= 0 && next_col < ARENA_WIDTH) {
+            soul.row = next_row;
+            soul.col = next_col;
+        }
+
+        bool touched_bullet = touches_bullet(
+            &soul, bullets, BULLET_COUNT
+        );
+
+        bullet_timer++;
+
+        if (bullet_timer >= 4) {
+            bullet_timer = 0;
+
+            for (int i = 0; i < BULLET_COUNT; i++) {
+                bullets[i].row++;
+
+                if (bullets[i].row >= ARENA_HEIGHT) {
+                    bullets[i].row = 0;
+                    bullets[i].col = rand() % ARENA_WIDTH;
+                }
+            }
+        }
+
+        if (touched_bullet && protection == 0) {
+            player->hp -= damage;
+
+            if (player->hp < 0) {
+                player->hp = 0;
+            }
+
+            protection = 20;
+        }
+
+        draw_arena(&soul, bullets, BULLET_COUNT, player->hp);
+        napms(50);
+    }
+
+    nodelay(stdscr, FALSE);
+    flushinp();
+
+    return !quit_requested;
+}
+
 static enum BattleResult run_battle(
     struct Player *player,
     struct Enemy *enemy
@@ -130,12 +248,16 @@ static enum BattleResult run_battle(
                 if (enemy->spareable) {
                     return BATTLE_SPARED;
                 }
-
-                enemy_attack(player, enemy);
                 break;
 
             default:
-                break;
+                continue;
+        }
+
+        if (enemy->hp > 0 && player->hp > 0) {
+            if (!run_enemy_turn(player, enemy)) {
+                return BATTLE_QUIT;
+            }
         }
     }
 

@@ -145,6 +145,50 @@ static void draw_tile(char tile) {
         attroff(COLOR_PAIR(color));
     }
 }
+void draw_arena(
+    const struct Position *soul,
+    const struct Position bullets[],
+    int bullet_count,
+    int hp
+) {
+    clear_screen();
+
+    printw("Enemy turn | HP: %d\n", hp);
+    printw("Dodge with WASD or arrows. Q to quit game.\n\n");
+
+    for (int row = 0; row < ARENA_HEIGHT + 2; row++) {
+        for (int col = 0; col < ARENA_WIDTH + 2; col++) {
+            bool border =
+                row == 0 || row == ARENA_HEIGHT + 1 ||
+                col == 0 || col == ARENA_WIDTH + 1;
+
+            bool has_bullet = false;
+
+            for (int i = 0; i < bullet_count; i++) {
+                if (row == bullets[i].row + 1 &&
+                    col == bullets[i].col + 1) {
+                    has_bullet = true;
+                    break;
+                    }
+            }
+
+            if (border) {
+                addch('#');
+            } else if (row == soul->row + 1 &&
+                       col == soul->col + 1) {
+                draw_tile('@');
+                       } else if (has_bullet) {
+                           addch('*');
+                       } else {
+                           addch(' ');
+                       }
+        }
+
+        addch('\n');
+    }
+
+    refresh();
+}
 void draw_location(
     const struct Location *location,
     const struct Position *player
