@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <curses.h>
 
 
 static bool start_location(
@@ -184,31 +185,31 @@ static bool handle_encounter(
         }
 
         if (result == BATTLE_LOST) {
-            puts("\nPress any key to close.");
-            fflush(stdout);
+            addstr("\nPress any key to continue.\n");
+            refresh();
             read_input();
             return false;
         }
 
         if (result == BATTLE_SPARED) {
             encounter->status = ENCOUNTER_SPARED;
-            printf("\nYou spared %s.\n", encounter->enemy.name);
+            printw("\nYou spared %s.\n", encounter->enemy.name);
         } else {
             encounter->status = ENCOUNTER_DEFEATED;
         }
 
         bool leveled_up = gain_experience(player, 10);
 
-        puts("\nYou gained 10 XP.");
+        addstr("\nYou gained 10 XP.\n");
 
         if (leveled_up) {
-            printf("You reached level %d! HP restored to %d.\n",
+            printw("You reached level %d! HP restored to %d.\n",
                    player->level,
                    player->hp);
         }
 
-        puts("\nPress any key to continue.");
-        fflush(stdout);
+        addstr("\nPress any key to continue.\n");
+        refresh();
         read_input();
 
         return true;
@@ -263,11 +264,11 @@ int run_game(void) {
             if (visible_room == encounter->room_index &&
                 encounter->enemy.type == ENEMY_TORIEL &&
                 encounter->status == ENCOUNTER_UNRESOLVED) {
-                puts("Toriel is here. Press T to talk.");
+                addstr("Toriel is here. Press T to talk.\n");
             }
         }
 
-        fflush(stdout);
+        refresh();
 
         enum Input input = read_input();
 
@@ -287,8 +288,8 @@ int run_game(void) {
             if (load_game(&game, "umbra.sav")) {
                 message = "Game loaded.";
             } else {
-                puts("Loading failed. Press any key to continue.");
-                fflush(stdout);
+                addstr("Loading failed. Press any key to continue.\n");
+                refresh();
                 read_input();
                 message = "Could not load the save.";
             }
@@ -351,10 +352,10 @@ int run_game(void) {
 
             if (game.current_location == LOCATION_WATERFALL) {
                 clear_screen();
-                puts("You made it through Waterfall!");
-                puts("Thank you for playing Umbra.");
-                puts("\nPress any key to close.");
-                fflush(stdout);
+                addstr("You made it through Waterfall!\n");
+                addstr("Thank you for playing Umbra.\n");
+                addstr("\nPress any key to close.\n");
+                refresh();
                 read_input();
                 break;
             }
@@ -368,8 +369,8 @@ int run_game(void) {
             }
 
             if (!start_location(&game.location, game.encounters, next_location)) {
-                puts("\nPress any key to close.");
-                fflush(stdout);
+                addstr("\nPress any key to close.\n");
+                refresh();
                 read_input();
 
                 exit_code = 1;

@@ -1,9 +1,10 @@
 #ifndef UMBRA_UI_H
 #define UMBRA_UI_H
 
+#include <stdbool.h>
 #include "map.h"
 #include "combat.h"
-#include "game.h"
+#include "player.h"
 
 enum Input {
     INPUT_NONE,

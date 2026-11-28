@@ -1,78 +1,104 @@
 #include "ui.h"
-#include <stdio.h>
+
+#include <curses.h>
 #include <stdlib.h>
-#include <windows.h>
-#include <conio.h>
 
 #include "game.h"
+#include "map.h"
 
-#define ANSI_HOME        "\x1b[H"
-#define ANSI_CLEAR       "\x1b[2J"
-#define ANSI_RESET       "\x1b[0m"
-#define ANSI_HIDE_CURSOR "\x1b[?25l"
-#define ANSI_SHOW_CURSOR "\x1b[?25h"
+static bool terminal_initialized = false;
+enum UiColor {
+    UI_WALL = 1,
+    UI_PLAYER,
+    UI_DOOR,
+    UI_EXIT
+};
 
-static HANDLE out_handle;
-static DWORD original_mode;
-static bool raw_enabled = false;
+static bool colors_enabled = false;
 
 void clear_screen(void) {
-    printf(ANSI_HOME ANSI_CLEAR);
+    erase();
 }
 
 void terminal_restore(void) {
-    if (raw_enabled) {
-        printf(ANSI_RESET ANSI_SHOW_CURSOR);
-        fflush(stdout);
-        SetConsoleMode(out_handle, original_mode);
-        raw_enabled = false;
+    if (terminal_initialized) {
+        endwin();
+        terminal_initialized = false;
     }
 }
 
 bool terminal_init(void) {
-    out_handle = GetStdHandle(STD_OUTPUT_HANDLE);
-    if (!GetConsoleMode(out_handle, &original_mode)) return false;
+    if (terminal_initialized) {
+        return true;
+    }
 
-    if (!SetConsoleMode(out_handle,
-                        original_mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) {
+    if (initscr() == NULL) {
         return false;
-                        }
-    raw_enabled = true;
-    atexit(terminal_restore);
-    printf(ANSI_HIDE_CURSOR);
+    }
+
+    terminal_initialized = true;
+
+    raw();
+    noecho();
+    keypad(stdscr, TRUE);
+    curs_set(0);
+    if (has_colors() && start_color() != ERR) {
+        init_pair(UI_WALL, COLOR_BLUE, COLOR_BLACK);
+        init_pair(UI_PLAYER, COLOR_RED, COLOR_BLACK);
+        init_pair(UI_DOOR, COLOR_YELLOW, COLOR_BLACK);
+        init_pair(UI_EXIT, COLOR_GREEN, COLOR_BLACK);
+
+        colors_enabled = true;
+    }
+
+    if (atexit(terminal_restore) != 0) {
+        terminal_restore();
+        return false;
+    }
+
     return true;
 }
 
 enum Input read_input(void) {
-    int c = _getch();
-
-    if (c == 0 || c == 0xE0) {
-        switch (_getch()) {
-            case 72: return INPUT_UP;
-            case 80: return INPUT_DOWN;
-            case 75: return INPUT_LEFT;
-            case 77: return INPUT_RIGHT;
-            default: return INPUT_NONE;
-        }
-    }
+    refresh();
+    int c = getch();
 
     switch (c) {
-        case 'w': case 'W': return INPUT_UP;
-        case 's': case 'S': return INPUT_DOWN;
-        case 'a': case 'A': return INPUT_LEFT;
-        case 'd': case 'D': return INPUT_RIGHT;
+        case KEY_UP:
+        case 'w': case 'W':
+            return INPUT_UP;
+
+        case KEY_DOWN:
+        case 's': case 'S':
+            return INPUT_DOWN;
+
+        case KEY_LEFT:
+        case 'a': case 'A':
+            return INPUT_LEFT;
+
+        case KEY_RIGHT:
+        case 'd': case 'D':
+            return INPUT_RIGHT;
+
         case 'f': case 'F': return INPUT_FIGHT;
         case 'c': case 'C': return INPUT_ACT;
         case 'p': case 'P': return INPUT_SPARE;
         case 'l': case 'L': return INPUT_LOAD;
         case 't': case 'T': return INPUT_TALK;
-        case '1':           return INPUT_CHOICE_1;
-        case '2':           return INPUT_CHOICE_2;
-        case '3':           return INPUT_CHOICE_3;
+
+        case '1': return INPUT_CHOICE_1;
+        case '2': return INPUT_CHOICE_2;
+        case '3': return INPUT_CHOICE_3;
+
         case 'q': case 'Q':
-        case 3:             return INPUT_QUIT;
-        case 19:            return INPUT_SAVE;
-        default:            return INPUT_NONE;
+        case 3:
+            return INPUT_QUIT;
+
+        case 19:
+            return INPUT_SAVE;
+
+        default:
+            return INPUT_NONE;
     }
 }
 static const char *location_name(enum LocationType type) {
@@ -84,17 +110,55 @@ static const char *location_name(enum LocationType type) {
     }
 }
 
-void draw_location(const struct Location *location, const struct Position *player) {
+static void draw_tile(char tile) {
+    int color = 0;
+
+    switch (tile) {
+        case '#':
+            color = UI_WALL;
+            break;
+
+        case '@':
+            color = UI_PLAYER;
+            break;
+
+        case 'D':
+            color = UI_DOOR;
+            break;
+
+        case 'I':
+        case 'O':
+            color = UI_EXIT;
+            break;
+
+        default:
+            break;
+    }
+
+    if (colors_enabled && color != 0) {
+        attron(COLOR_PAIR(color));
+    }
+
+    addch(tile);
+
+    if (colors_enabled && color != 0) {
+        attroff(COLOR_PAIR(color));
+    }
+}
+void draw_location(
+    const struct Location *location,
+    const struct Position *player
+) {
     for (int row = 0; row < LOCATION_HEIGHT; row++) {
         for (int col = 0; col < LOCATION_WIDTH; col++) {
             if (row == player->row && col == player->col) {
-                putchar('@');
+                draw_tile('@');
             } else {
-                putchar(location->tiles[row][col]);
+                draw_tile(location->tiles[row][col]);
             }
-
         }
-        putchar('\n');
+
+        addch('\n');
     }
 }
 void draw_room(const struct Room *room, const struct Position *player) {
@@ -104,12 +168,12 @@ void draw_room(const struct Room *room, const struct Position *player) {
     for (int row = 0; row < room->height; row++) {
         for (int col = 0; col < room->width; col++) {
             if (row == player_row && col == player_col) {
-                putchar('@');
+                draw_tile('@');
             } else {
-                putchar(room->interior[row][col]);
+                draw_tile(room->interior[row][col]);
             }
         }
-        putchar('\n');
+        addch('\n');
     }
 }
 void draw_battle(
@@ -118,32 +182,32 @@ void draw_battle(
 ) {
     clear_screen();
 
-    printf("=== %s ===\n\n", enemy->name);
-    printf("Your level: %d | XP: %d\n", player->level, player->xp);
-    printf("Enemy HP: %d\n", enemy->hp);
-    printf("Your HP: %d/%d\n\n", player->hp, player->max_hp);
+    printw("=== %s ===\n\n", enemy->name);
+    printw("Your level: %d | XP: %d\n", player->level, player->xp);
+    printw("Enemy HP: %d\n", enemy->hp);
+    printw("Your HP: %d/%d\n\n", player->hp, player->max_hp);
 
     if (player->hp <= 0) {
-        puts("You were defeated.");
+        addstr("You were defeated.\n");
     } else if (enemy->hp <= 0) {
-        puts("You won!");
+        addstr("You won!\n");
     } else {
-        puts("F - Fight");
-        printf("C - %s\n", enemy->act_name);
-        puts("P - Spare");
-        puts("Q - Quit game");
+        addstr("F - Fight\n");
+        printw("C - %s\n", enemy->act_name);
+        addstr("P - Spare\n");
+        addstr("Q - Quit game\n");
 
-        printf("\n%s progress: %d/%d\n",
+        printw("\n%s progress: %d/%d\n",
                enemy->act_name,
                enemy->act_progress,
                enemy->acts_required);
 
         if (enemy->spareable) {
-            printf("%s is ready to be spared.\n", enemy->name);
+            printw("%s is ready to be spared.\n", enemy->name);
         }
     }
 
-    fflush(stdout);
+    refresh();
 }
 
 void draw_exploration(
@@ -157,16 +221,16 @@ void draw_exploration(
     );
 
     clear_screen();
-    printf("=== %s ===\n", location_name(type));
+    printw("=== %s ===\n", location_name(type));
 
     if (room_index >= 0) {
-        printf("ROOM %d\n", room_index + 1);
+        printw("ROOM %d\n", room_index + 1);
         draw_room(&location->rooms[room_index], &player->position);
     } else {
         draw_location(location, &player->position);
     }
 
-    printf("%s\n", message);
-    puts("W/A/S/D or arrows: move | Ctrl+S: save | L: load | Q: quit");
-    fflush(stdout);
+    printw("%s\n", message);
+    addstr("W/A/S/D or arrows: move | Ctrl+S: save | L: load | Q: quit\n");
+    refresh();
 }

@@ -28,6 +28,11 @@ struct Location{
     struct Position entrance;
     struct Position exit;
 };
+enum LocationType {
+    LOCATION_RUINS,
+    LOCATION_SNOWDIN,
+    LOCATION_WATERFALL
+};
 
 
 void fill_location_with_wall(struct Location *location);
