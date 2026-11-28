@@ -599,12 +599,33 @@ int run_game(void) {
             }
 
             if (game.current_location == LOCATION_WATERFALL) {
+                nodelay(stdscr, FALSE);
+                flushinp();
+
                 clear_screen();
+
+                attron(A_BOLD);
+                addstr("=== UMBRA ===\n\n");
+                attroff(A_BOLD);
+
                 addstr("You made it through Waterfall!\n");
-                addstr("Thank you for playing Umbra.\n");
-                addstr("\nPress any key to close.\n");
+                addstr("Your journey is complete.\n\n");
+
+                printw("Final level: %d\n", game.player.level);
+                printw("Experience: %d\n", game.player.xp);
+                printw("HP remaining: %d/%d\n\n",
+                       game.player.hp,
+                       game.player.max_hp);
+
+                addstr("Thank you for playing!\n\n");
+                addstr("Press SPACE to close.\n");
+
                 refresh();
-                read_input();
+
+                while (read_input() != INPUT_CONFIRM) {
+                    /* Wait for Space. */
+                }
+
                 break;
             }
 
