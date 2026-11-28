@@ -27,12 +27,10 @@ static bool start_location(
     }
 
     if (!generated) {
-        puts("Could not generate the location.");
         return false;
     }
 
     if (location->rooms_count < ENCOUNTERS_PER_LOCATION) {
-        puts("At least two rooms are required.");
         return false;
     }
 
@@ -71,6 +69,51 @@ static bool start_location(
     }
 
     return true;
+}
+static bool open_start_menu(struct GameState *game) {
+    const char *message = "";
+
+    while (true) {
+        draw_start_menu(message);
+
+        enum Input input = read_input();
+
+        switch (input) {
+            case INPUT_CHOICE_1:
+                *game = (struct GameState){0};
+                game->current_location = LOCATION_RUINS;
+
+                if (!start_location(
+                        &game->location,
+                        game->encounters,
+                        game->current_location
+                    )) {
+                    message = "Could not generate a location. Try again.";
+                    break;
+                    }
+
+                initialize_player(
+                    &game->player,
+                    game->location.entrance
+                );
+
+                return true;
+
+            case INPUT_CHOICE_2:
+                if (load_game(game, "umbra.sav")) {
+                    return true;
+                }
+
+                message = "Could not load the save. Start a new game or try again.";
+                break;
+
+            case INPUT_QUIT:
+                return false;
+
+            default:
+                break;
+        }
+    }
 }
 
 static bool handle_movement(
@@ -202,7 +245,7 @@ static bool run_enemy_turn(
         );
 
         bullet_timer++;
-        
+
         int movement_interval = horizontal ? 2 : 4;
 
         if (bullet_timer >= movement_interval) {
@@ -440,19 +483,16 @@ static bool all_encounters_resolved(
 
 int run_game(void) {
     struct GameState game = {0};
-    game.current_location = LOCATION_RUINS;
-
-
-    if (!start_location(&game.location, game.encounters, game.current_location)) {
-        return 1;
-    }
 
     if (!terminal_init()) {
-        puts("Could not initialize the terminal. "
-            "Run Umbra in a Windows terminal.");
+        puts("Could not initialize the terminal.");
         return 1;
     }
-    initialize_player(&game.player, game.location.entrance);
+
+    if (!open_start_menu(&game)) {
+        terminal_restore();
+        return 0;
+    }
 
     const char *message = "";
     int exit_code = 0;

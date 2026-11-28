@@ -54,5 +54,6 @@ void draw_location(const struct Location *location, const struct Position *playe
 void draw_room(const struct Room *room, const struct Position *player);
 
 void draw_battle(const struct Player *player, const struct Enemy *enemy);
+void draw_start_menu(const char *message);
 
 #endif

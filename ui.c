@@ -275,6 +275,13 @@ void draw_exploration(
 
     clear_screen();
     printw("=== %s ===\n", location_name(type));
+    printw(
+    "HP: %d/%d | LV: %d | XP: %d\n",
+    player->hp,
+    player->max_hp,
+    player->level,
+    player->xp
+);
 
     if (room_index >= 0) {
         printw("ROOM %d\n", room_index + 1);
@@ -347,5 +354,16 @@ void draw_attack_result(
 
     printw("You dealt %d damage.\n", damage);
     addstr("Press any key to continue.\n");
+    refresh();
+}
+void draw_start_menu(const char *message) {
+    clear_screen();
+
+    addstr("=== UMBRA ===\n\n");
+    addstr("1. New game\n");
+    addstr("2. Load game\n");
+    addstr("Q. Quit\n\n");
+
+    printw("%s\n", message);
     refresh();
 }
