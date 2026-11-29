@@ -6,8 +6,8 @@ void initialize_player(
 ) {
     player->position = start;
 
-    player->hp = 20;
-    player->max_hp = 20;
+    player->hp = 5;
+    player->max_hp = 5;
     player->attack = 5;
     player->defense = 2;
 

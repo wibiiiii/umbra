@@ -364,36 +364,100 @@ void draw_room(const struct Room *room, const struct Position *player) {
         addch('\n');
     }
 }
+static void draw_hp_bar(int hp, int max_hp) {
+    const int width = 20;
+    int filled = 0;
+
+    if (max_hp > 0) {
+        filled = (int)((double)hp / max_hp * width);
+    }
+
+    if (filled < 0) filled = 0;
+    if (filled > width) filled = width;
+
+    printw("HP %d/%d [", hp, max_hp);
+
+    int color = UI_EXIT;  /* Green */
+
+    if (max_hp > 0 && hp <= max_hp / 4) {
+        color = UI_PLAYER;  /* Red */
+    }
+
+    if (colors_enabled) {
+        attron(COLOR_PAIR(color));
+    }
+
+    for (int i = 0; i < width; i++) {
+        addch(i < filled ? '#' : '-');
+    }
+
+    if (colors_enabled) {
+        attroff(COLOR_PAIR(color));
+    }
+
+    addstr("]\n");
+}
+static void draw_action(const char *label, bool highlighted) {
+    if (highlighted) {
+        attron(A_BOLD);
+
+        if (colors_enabled) {
+            attron(COLOR_PAIR(UI_DOOR));  /* Yellow */
+        }
+    }
+
+    printw("[ %s ]", label);
+
+    if (highlighted) {
+        attroff(A_BOLD);
+
+        if (colors_enabled) {
+            attroff(COLOR_PAIR(UI_DOOR));
+        }
+    }
+}
 void draw_battle(
     const struct Player *player,
     const struct Enemy *enemy
 ) {
     clear_screen();
 
+    attron(A_BOLD);
     printw("=== %s ===\n\n", enemy->name);
+    attroff(A_BOLD);
+
     draw_enemy_portrait(enemy->type);
-    printw("Your level: %d | XP: %d\n", player->level, player->xp);
-    printw("Enemy HP: %d\n", enemy->hp);
-    printw("Your HP: %d/%d\n\n", player->hp, player->max_hp);
+
+    printw("Enemy HP: %d\n\n", enemy->hp);
+
+    printw("LV %d | XP %d\n", player->level, player->xp);
+    draw_hp_bar(player->hp, player->max_hp);
+    addch('\n');
 
     if (player->hp <= 0) {
         addstr("You were defeated.\n");
     } else if (enemy->hp <= 0) {
         addstr("You won!\n");
     } else {
-        addstr("F - Fight\n");
-        printw("C - %s\n", enemy->act_name);
-        addstr("P - Spare\n");
-        addstr("Q - Quit game\n");
+        draw_action("F: FIGHT", false);
+        addstr("  ");
+        draw_action("C: ACT", false);
+        addstr("  ");
+        draw_action("P: SPARE", enemy->spareable);
+        addstr("\n\n");
 
-        printw("\n%s progress: %d/%d\n",
-               enemy->act_name,
-               enemy->act_progress,
-               enemy->acts_required);
+        printw(
+            "ACT: %s (%d/%d)\n",
+            enemy->act_name,
+            enemy->act_progress,
+            enemy->acts_required
+        );
 
         if (enemy->spareable) {
-            printw("%s is ready to be spared.\n", enemy->name);
+            addstr("Your opponent is ready to be spared.\n");
         }
+
+        addstr("Q: Quit game\n");
     }
 
     refresh();

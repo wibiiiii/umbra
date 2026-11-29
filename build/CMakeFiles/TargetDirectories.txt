@@ -1,0 +1,4 @@
+C:/Users/alisa/CLionProjects/umbra/build/CMakeFiles/umbra.dir
+C:/Users/alisa/CLionProjects/umbra/build/CMakeFiles/pdcurses.dir
+C:/Users/alisa/CLionProjects/umbra/build/CMakeFiles/edit_cache.dir
+C:/Users/alisa/CLionProjects/umbra/build/CMakeFiles/rebuild_cache.dir

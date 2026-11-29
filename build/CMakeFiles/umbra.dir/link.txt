@@ -1,0 +1,3 @@
+"C:\Program Files\JetBrains\CLion 2026.3\bin\cmake\win\x64\bin\cmake.exe" -E rm -f CMakeFiles\umbra.dir/objects.a
+"C:\Program Files\JetBrains\CLion 2026.3\bin\mingw\bin\ar.exe" qc CMakeFiles\umbra.dir/objects.a @CMakeFiles\umbra.dir\objects1.rsp
+"C:\Program Files\JetBrains\CLion 2026.3\bin\mingw\bin\gcc.exe" -Wl,--whole-archive CMakeFiles\umbra.dir/objects.a -Wl,--no-whole-archive -o umbra.exe -Wl,--out-implib,libumbra.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\umbra.dir\linkLibs.rsp
