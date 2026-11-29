@@ -27,21 +27,37 @@ void enemy_attack(struct Player *player, const struct Enemy *enemy) {
     }
 }
 
-void fight_turn(struct Player *player, struct Enemy *enemy) {
-    if (player->hp <= 0 || enemy->hp <= 0) {
+void fight_turn(
+    struct Player *player,
+    struct Enemy *enemy,
+    int strength
+) {
+    if (player->hp <= 0 || enemy->hp <= 0 ||
+        strength < 1 || strength > 3) {
         return;
+        }
+
+    int damage = player->attack - enemy->defense;
+
+    if (damage < 1) {
+        damage = 1;
     }
 
-    int damage = calculate_damage(player->attack, enemy->defense);
+    if (strength == 1) {
+        damage /= 2;
+    } else if (strength == 3) {
+        damage *= 2;
+    }
+
+    if (damage < 1) {
+        damage = 1;
+    }
 
     enemy->hp -= damage;
 
-    if (enemy->hp <= 0) {
+    if (enemy->hp < 0) {
         enemy->hp = 0;
-        return;
     }
-
-    enemy_attack(player, enemy);
 }
 void act_turn(struct Player *player, struct Enemy *enemy) {
     if (player->hp <= 0 || enemy->hp <= 0) {
@@ -55,7 +71,6 @@ void act_turn(struct Player *player, struct Enemy *enemy) {
     enemy->spareable =
         enemy->act_progress >= enemy->acts_required;
 
-    enemy_attack(player, enemy);
 }
 
 struct Enemy create_enemy(enum EnemyType type) {

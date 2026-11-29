@@ -6,8 +6,8 @@ void initialize_player(
 ) {
     player->position = start;
 
-    player->hp = 20;
-    player->max_hp = 20;
+    player->hp = 5;
+    player->max_hp = 2;
     player->attack = 5;
     player->defense = 2;
 
@@ -26,7 +26,7 @@ bool gain_experience(struct Player *player, int amount) {
     while (player->level < 5 && player->xp >= player->level * 10) {
         player->level++;
 
-        player->max_hp += 5;
+        player->max_hp += 1;
         player->attack += 1;
         player->defense += 1;
 

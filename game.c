@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <curses.h>
 
 
 static bool start_location(
@@ -26,12 +27,10 @@ static bool start_location(
     }
 
     if (!generated) {
-        puts("Could not generate the location.");
         return false;
     }
 
     if (location->rooms_count < ENCOUNTERS_PER_LOCATION) {
-        puts("At least two rooms are required.");
         return false;
     }
 
@@ -72,6 +71,52 @@ static bool start_location(
     return true;
 }
 
+static bool open_start_menu(struct GameState *game) {
+    const char *message = "";
+
+    while (true) {
+        draw_start_menu(message);
+
+        enum Input input = read_input();
+
+        switch (input) {
+            case INPUT_CHOICE_1:
+                *game = (struct GameState){0};
+                game->current_location = LOCATION_RUINS;
+
+                if (!start_location(
+                    &game->location,
+                    game->encounters,
+                    game->current_location
+                )) {
+                    message = "Could not generate a location. Try again.";
+                    break;
+                }
+
+                initialize_player(
+                    &game->player,
+                    game->location.entrance
+                );
+
+                return true;
+
+            case INPUT_CHOICE_2:
+                if (load_game(game, "umbra.sav")) {
+                    return true;
+                }
+
+                message = "Could not load the save. Start a new game or try again.";
+                break;
+
+            case INPUT_QUIT:
+                return false;
+
+            default:
+                break;
+        }
+    }
+}
+
 static bool handle_movement(
     const struct Location *location,
     struct Player *player,
@@ -104,6 +149,193 @@ static bool handle_movement(
     return try_move_player(location, &player->position, dr, dc);
 }
 
+static bool touches_bullet(
+    const struct Position *soul,
+    const struct Position bullets[],
+    int bullet_count
+) {
+    for (int i = 0; i < bullet_count; i++) {
+        if (soul->row == bullets[i].row &&
+            soul->col == bullets[i].col) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool uses_horizontal_bullets(enum EnemyType type) {
+    return type == ENEMY_GREATER_DOG ||
+           type == ENEMY_PAPYRUS ||
+           type == ENEMY_UNDYNE;
+}
+
+static bool run_enemy_turn(
+    struct Player *player,
+    const struct Enemy *enemy
+) {
+    struct Position soul = {
+        .row = ARENA_HEIGHT / 2,
+        .col = ARENA_WIDTH / 2
+    };
+
+    enum { BULLET_COUNT = 5 };
+
+    struct Position bullets[BULLET_COUNT];
+
+    bool horizontal = uses_horizontal_bullets(enemy->type);
+
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        if (horizontal) {
+            bullets[i].row = rand() % ARENA_HEIGHT;
+            bullets[i].col = -(i * 2);
+        } else {
+            bullets[i].row = -(i * 2);
+            bullets[i].col = rand() % ARENA_WIDTH;
+        }
+    }
+
+    int damage = enemy->attack - player->defense;
+
+    if (damage < 1) {
+        damage = 1;
+    }
+
+    int bullet_timer = 0;
+    int protection = 0;
+    bool quit_requested = false;
+
+    nodelay(stdscr, TRUE);
+    draw_arena(&soul, bullets, BULLET_COUNT, player->hp, false);
+
+    for (int frame = 0; frame < 100 && player->hp > 0; frame++) {
+        enum Input input = read_input();
+
+        if (input == INPUT_QUIT) {
+            quit_requested = true;
+            break;
+        }
+
+        if (protection > 0) {
+            protection--;
+        }
+
+        int next_row = soul.row;
+        int next_col = soul.col;
+
+        switch (input) {
+            case INPUT_UP: next_row--;
+                break;
+            case INPUT_DOWN: next_row++;
+                break;
+            case INPUT_LEFT: next_col--;
+                break;
+            case INPUT_RIGHT: next_col++;
+                break;
+            default: break;
+        }
+
+        if (next_row >= 0 && next_row < ARENA_HEIGHT &&
+            next_col >= 0 && next_col < ARENA_WIDTH) {
+            soul.row = next_row;
+            soul.col = next_col;
+        }
+
+        bool touched_bullet = touches_bullet(
+            &soul, bullets, BULLET_COUNT
+        );
+
+        bullet_timer++;
+
+        int movement_interval = horizontal ? 2 : 4;
+
+        if (bullet_timer >= movement_interval) {
+            bullet_timer = 0;
+
+            for (int i = 0; i < BULLET_COUNT; i++) {
+                if (horizontal) {
+                    bullets[i].col++;
+
+                    if (bullets[i].col >= ARENA_WIDTH) {
+                        bullets[i].col = 0;
+                        bullets[i].row = rand() % ARENA_HEIGHT;
+                    }
+                } else {
+                    bullets[i].row++;
+
+                    if (bullets[i].row >= ARENA_HEIGHT) {
+                        bullets[i].row = 0;
+                        bullets[i].col = rand() % ARENA_WIDTH;
+                    }
+                }
+            }
+        }
+        if (touches_bullet(&soul, bullets, BULLET_COUNT)) {
+            touched_bullet = true;
+        }
+        if (touched_bullet && protection == 0) {
+            player->hp -= damage;
+
+            if (player->hp < 0) {
+                player->hp = 0;
+            }
+
+            protection = 20;
+        }
+        bool protected = protection > 0 && (protection / 2) % 2 == 0;
+        draw_arena(&soul, bullets, BULLET_COUNT, player->hp, protected);
+        napms(50);
+    }
+
+    nodelay(stdscr, FALSE);
+    flushinp();
+
+    return !quit_requested;
+}
+
+static int run_attack_bar(void) {
+    int strength = 0;
+
+    flushinp();
+    nodelay(stdscr, TRUE);
+
+    for (int marker = 0; marker < ATTACK_BAR_WIDTH; marker++) {
+        draw_attack_bar(marker);
+
+        for (int tick = 0; tick < 4; tick++) {
+            enum Input input = read_input();
+
+            if (input == INPUT_QUIT) {
+                strength = -1;
+                goto finished;
+            }
+
+            if (input == INPUT_CONFIRM) {
+                int centre = ATTACK_BAR_WIDTH / 2;
+                int distance = abs(marker - centre);
+
+                if (distance <= 2) {
+                    strength = 3;
+                } else if (distance <= 6) {
+                    strength = 2;
+                } else {
+                    strength = 1;
+                }
+
+                goto finished;
+            }
+
+            napms(20);
+        }
+    }
+
+finished:
+    nodelay(stdscr, FALSE);
+    flushinp();
+
+    return strength;
+}
+
 static enum BattleResult run_battle(
     struct Player *player,
     struct Enemy *enemy
@@ -117,9 +349,27 @@ static enum BattleResult run_battle(
             case INPUT_QUIT:
                 return BATTLE_QUIT;
 
-            case INPUT_FIGHT:
-                fight_turn(player, enemy);
+            case INPUT_FIGHT: {
+                int strength = run_attack_bar();
+
+                if (strength == -1) {
+                    return BATTLE_QUIT;
+                }
+
+                int previous_hp = enemy->hp;
+
+                fight_turn(player, enemy, strength);
+
+                int damage = previous_hp - enemy->hp;
+
+                draw_attack_result(player, enemy, strength, damage);
+
+                if (read_input() == INPUT_QUIT) {
+                    return BATTLE_QUIT;
+                }
+
                 break;
+            }
 
             case INPUT_ACT:
                 act_turn(player, enemy);
@@ -129,12 +379,16 @@ static enum BattleResult run_battle(
                 if (enemy->spareable) {
                     return BATTLE_SPARED;
                 }
-
-                enemy_attack(player, enemy);
                 break;
 
             default:
-                break;
+                continue;
+        }
+
+        if (enemy->hp > 0 && player->hp > 0) {
+            if (!run_enemy_turn(player, enemy)) {
+                return BATTLE_QUIT;
+            }
         }
     }
 
@@ -148,6 +402,7 @@ static enum BattleResult run_battle(
 }
 
 static bool handle_encounter(
+    const struct Location *location,
     struct Player *player,
     struct Encounter encounters[],
     int room_index,
@@ -173,6 +428,18 @@ static bool handle_encounter(
         } else if (talk_requested) {
             continue;
         }
+        if (encounter->enemy.type != ENEMY_TORIEL) {
+            const struct Room *room =
+                    &location->rooms[encounter->room_index];
+
+            int enemy_row = room->row + room->height / 2;
+            int enemy_col = room->col + room->width / 2;
+
+            if (player->position.row != enemy_row ||
+                player->position.col != enemy_col) {
+                continue;
+            }
+        }
 
         enum BattleResult result = run_battle(
             player,
@@ -184,31 +451,31 @@ static bool handle_encounter(
         }
 
         if (result == BATTLE_LOST) {
-            puts("\nPress any key to close.");
-            fflush(stdout);
+            addstr("\nPress any key to continue.\n");
+            refresh();
             read_input();
             return false;
         }
 
         if (result == BATTLE_SPARED) {
             encounter->status = ENCOUNTER_SPARED;
-            printf("\nYou spared %s.\n", encounter->enemy.name);
+            printw("\nYou spared %s.\n", encounter->enemy.name);
         } else {
             encounter->status = ENCOUNTER_DEFEATED;
         }
 
         bool leveled_up = gain_experience(player, 10);
 
-        puts("\nYou gained 10 XP.");
+        addstr("\nYou gained 10 XP.\n");
 
         if (leveled_up) {
-            printf("You reached level %d! HP restored to %d.\n",
+            printw("You reached level %d! HP restored to %d.\n",
                    player->level,
                    player->hp);
         }
 
-        puts("\nPress any key to continue.");
-        fflush(stdout);
+        addstr("\nPress any key to continue.\n");
+        refresh();
         read_input();
 
         return true;
@@ -231,25 +498,23 @@ static bool all_encounters_resolved(
 
 int run_game(void) {
     struct GameState game = {0};
-    game.current_location = LOCATION_RUINS;
-
-
-    if (!start_location(&game.location, game.encounters, game.current_location)) {
-        return 1;
-    }
 
     if (!terminal_init()) {
-        puts("Could not initialize the terminal. "
-            "Run Umbra in a Windows terminal.");
+        puts("Could not initialize the terminal.");
         return 1;
     }
-    initialize_player(&game.player, game.location.entrance);
+
+    if (!open_start_menu(&game)) {
+        terminal_restore();
+        return 0;
+    }
 
     const char *message = "";
     int exit_code = 0;
 
     while (true) {
-        draw_exploration(&game.location, &game.player, game.current_location, message);
+        draw_exploration(&game.location, &game.player, game.current_location, message, game.encounters,
+                         ENCOUNTERS_PER_LOCATION);
         message = "";
         int visible_room = find_room_at(
             &game.location,
@@ -263,11 +528,11 @@ int run_game(void) {
             if (visible_room == encounter->room_index &&
                 encounter->enemy.type == ENEMY_TORIEL &&
                 encounter->status == ENCOUNTER_UNRESOLVED) {
-                puts("Toriel is here. Press T to talk.");
+                addstr("Toriel is here. Press T to talk.\n");
             }
         }
 
-        fflush(stdout);
+        refresh();
 
         enum Input input = read_input();
 
@@ -287,8 +552,8 @@ int run_game(void) {
             if (load_game(&game, "umbra.sav")) {
                 message = "Game loaded.";
             } else {
-                puts("Loading failed. Press any key to continue.");
-                fflush(stdout);
+                addstr("Loading failed. Press any key to continue.\n");
+                refresh();
                 read_input();
                 message = "Could not load the save.";
             }
@@ -303,6 +568,7 @@ int run_game(void) {
             );
 
             if (!handle_encounter(
+                &game.location,
                 &game.player,
                 game.encounters,
                 room_index,
@@ -336,7 +602,7 @@ int run_game(void) {
                           : "You left the room.";
         }
 
-        if (!handle_encounter(&game.player, game.encounters, current_room, false)) {
+        if (!handle_encounter(&game.location, &game.player, game.encounters, current_room, false)) {
             break;
         }
         bool at_exit =
@@ -350,12 +616,33 @@ int run_game(void) {
             }
 
             if (game.current_location == LOCATION_WATERFALL) {
+                nodelay(stdscr, FALSE);
+                flushinp();
+
                 clear_screen();
-                puts("You made it through Waterfall!");
-                puts("Thank you for playing Umbra.");
-                puts("\nPress any key to close.");
-                fflush(stdout);
-                read_input();
+
+                attron(A_BOLD);
+                addstr("=== UMBRA ===\n\n");
+                attroff(A_BOLD);
+
+                addstr("You made it through Waterfall!\n");
+                addstr("Your journey is complete.\n\n");
+
+                printw("Final level: %d\n", game.player.level);
+                printw("Experience: %d\n", game.player.xp);
+                printw("HP remaining: %d/%d\n\n",
+                       game.player.hp,
+                       game.player.max_hp);
+
+                addstr("Thank you for playing!\n\n");
+                addstr("Press SPACE to close.\n");
+
+                refresh();
+
+                while (read_input() != INPUT_CONFIRM) {
+                    /* Wait for Space. */
+                }
+
                 break;
             }
 
@@ -368,8 +655,8 @@ int run_game(void) {
             }
 
             if (!start_location(&game.location, game.encounters, next_location)) {
-                puts("\nPress any key to close.");
-                fflush(stdout);
+                addstr("\nPress any key to close.\n");
+                refresh();
                 read_input();
 
                 exit_code = 1;

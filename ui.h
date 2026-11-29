@@ -1,9 +1,10 @@
 #ifndef UMBRA_UI_H
 #define UMBRA_UI_H
 
+#include <stdbool.h>
 #include "map.h"
 #include "combat.h"
-#include "game.h"
+#include "player.h"
 
 enum Input {
     INPUT_NONE,
@@ -21,14 +22,26 @@ enum Input {
     INPUT_CHOICE_2,
     INPUT_CHOICE_3,
     INPUT_TALK,
+    INPUT_CONFIRM,
 };
 
 void draw_exploration(
     const struct Location *location,
     const struct Player *player,
     enum LocationType type,
-    const char *message
+    const char *message,
+    const struct Encounter encounters[],
+    int encounter_count
 );
+#define ARENA_HEIGHT 10
+#define ARENA_WIDTH 30
+
+void draw_arena(const struct Position *soul, const struct Position bullets[], int bullet_count, int hp, bool protected);
+
+#define ATTACK_BAR_WIDTH 31
+
+void draw_attack_bar(int marker);
+void draw_attack_result(const struct Player *player,const struct Enemy *enemy,int strength,int damage);
 
 bool terminal_init(void);
 
@@ -38,10 +51,10 @@ void clear_screen(void);
 
 enum Input read_input(void);
 
-void draw_location(const struct Location *location, const struct Position *player);
-
-void draw_room(const struct Room *room, const struct Position *player);
-
+void draw_location(const struct Location *location, const struct Position *player, const struct Encounter encounters[], int encounter_count);
 void draw_battle(const struct Player *player, const struct Enemy *enemy);
+void draw_start_menu(const char *message);
+void draw_enemy_portrait(enum EnemyType type);
+
 
 #endif
