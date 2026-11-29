@@ -417,32 +417,26 @@ static void draw_hp_bar(int hp, int max_hp) {
     const int width = 20;
     int filled = 0;
 
-    if (max_hp > 0) {
-        filled = (int) ((double) hp / max_hp * width);
+    if (max_hp > 0 && hp > 0) {
+        filled = (hp * width + max_hp - 1) / max_hp;
     }
 
-    if (filled < 0) filled = 0;
     if (filled > width) filled = width;
 
     printw("HP %d/%d [", hp, max_hp);
 
-    int color = UI_EXIT; /* Green */
-
-    if (max_hp > 0 && hp <= max_hp / 4) {
-        color = UI_PLAYER; /* Red */
+    int color = UI_EXIT;
+    if (max_hp > 0 && hp * 4 <= max_hp) {
+        color = UI_PLAYER;
     }
 
-    if (colors_enabled) {
-        attron(COLOR_PAIR(color));
-    }
+    if (colors_enabled) attron(COLOR_PAIR(color));
 
     for (int i = 0; i < width; i++) {
         addch(i < filled ? '#' : '-');
     }
 
-    if (colors_enabled) {
-        attroff(COLOR_PAIR(color));
-    }
+    if (colors_enabled) attroff(COLOR_PAIR(color));
 
     addstr("]\n");
 }

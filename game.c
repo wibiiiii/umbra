@@ -101,7 +101,7 @@ static bool open_start_menu(struct GameState *game) {
                 return true;
 
             case INPUT_CHOICE_2:
-                if (load_game(game, "umbra.sav")) {
+                if (load_game(game, "umbra.s")) {
                     return true;
                 }
 
@@ -540,7 +540,7 @@ int run_game(void) {
             break;
         }
         if (input == INPUT_SAVE) {
-            if (save_game(&game, "umbra.sav")) {
+            if (save_game(&game, "umbra.s")) {
                 message = "Game saved.";
             } else {
                 message = "Could not save the game.";
