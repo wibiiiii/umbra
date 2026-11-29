@@ -263,42 +263,44 @@ static const char *location_name(enum LocationType type) {
 
 static void draw_tile(char tile) {
     int color = 0;
+    int attrs = 0;
+    chtype shown = tile;
 
     switch (tile) {
         case '#':
             color = location_wall_color;
+            shown = ACS_CKBOARD;
             break;
-
+        case ' ':
+            shown = ' ';
+            break;
         case '@':
             color = UI_PLAYER;
+            attrs = A_BOLD;
             break;
-
         case 'D':
             color = UI_DOOR;
+            shown = '+';
             break;
-
         case 'I':
         case 'O':
             color = UI_EXIT;
+            attrs = A_BOLD;
             break;
         case '!':
         case 'T':
             color = UI_DOOR;
-            break;
-
-        default:
+            attrs = A_BOLD;
             break;
     }
 
-    if (colors_enabled && color != 0) {
-        attron(COLOR_PAIR(color));
-    }
+    if (colors_enabled && color != 0) attron(COLOR_PAIR(color));
+    attron(attrs);
 
-    addch(tile);
+    addch(shown);
 
-    if (colors_enabled && color != 0) {
-        attroff(COLOR_PAIR(color));
-    }
+    attroff(attrs);
+    if (colors_enabled && color != 0) attroff(COLOR_PAIR(color));
 }
 
 void draw_arena(
@@ -330,7 +332,7 @@ void draw_arena(
             }
 
             if (border) {
-                addch('#');
+                draw_tile('#');
             } else if (row == soul->row + 1 && col == soul->col + 1) {
                 if (protected) {
                     attron(A_REVERSE);
@@ -404,39 +406,6 @@ void draw_location(
                 draw_tile(marker);
             } else {
                 draw_tile(location->tiles[row][col]);
-            }
-        }
-
-        addch('\n');
-    }
-}
-
-void draw_room(
-    const struct Location *location,
-    int room_index,
-    const struct Position *player,
-    const struct Encounter encounters[],
-    int encounter_count
-) {
-    const struct Room *room = &location->rooms[room_index];
-
-    for (int row = 0; row < room->height; row++) {
-        for (int col = 0; col < room->width; col++) {
-            int global_row = room->row + row;
-            int global_col = room->col + col;
-
-            char marker = enemy_marker_at(
-                location, encounters, encounter_count,
-                global_row, global_col
-            );
-
-            if (global_row == player->row &&
-                global_col == player->col) {
-                draw_tile('@');
-            } else if (marker != '\0') {
-                draw_tile(marker);
-            } else {
-                draw_tile(room->interior[row][col]);
             }
         }
 
@@ -573,9 +542,6 @@ void draw_exploration(
     const struct Encounter encounters[],
     int encounter_count
 ) {
-    int room_index = find_room_at(
-        location, player->position.row, player->position.col
-    );
 
     clear_screen();
 
@@ -600,19 +566,10 @@ void draw_exploration(
         player->xp
     );
 
-    if (room_index >= 0) {
-        printw("ROOM %d\n", room_index + 1);
-
-        draw_room(
-            location, room_index, &player->position,
-            encounters, encounter_count
-        );
-    } else {
-        draw_location(
-            location, &player->position,
-            encounters, encounter_count
-        );
-    }
+    draw_location(
+    location, &player->position,
+    encounters, encounter_count
+);
 
     printw("%s\n", message);
     addstr("W/A/S/D or arrows: move | Ctrl+S: save | L: load | Q: quit\n");
@@ -628,7 +585,6 @@ void draw_attack_bar(int marker) {
 
     int centre = ATTACK_BAR_WIDTH / 2;
 
-    /* A target indicator above the centre. */
     for (int col = 0; col < centre + 1; col++) {
         addch(' ');
     }
@@ -638,9 +594,13 @@ void draw_attack_bar(int marker) {
 
     for (int col = 0; col < ATTACK_BAR_WIDTH; col++) {
         if (col == marker) {
+            attron(A_BOLD);
             addch('|');
+            attroff(A_BOLD);
         } else if (abs(col - centre) <= 2) {
+            attron(COLOR_PAIR(UI_EXIT));
             addch('=');
+            attroff(COLOR_PAIR(UI_EXIT));
         } else {
             addch('-');
         }
@@ -674,7 +634,9 @@ void draw_attack_result(
             break;
 
         case 3:
+            attron(A_BOLD | COLOR_PAIR(UI_DOOR));
             addstr("Perfect hit!\n");
+            attroff(A_BOLD | COLOR_PAIR(UI_DOOR));
             break;
     }
 
@@ -683,14 +645,21 @@ void draw_attack_result(
     refresh();
 }
 
+
 void draw_start_menu(const char *message) {
     clear_screen();
 
-    addstr("=== UMBRA ===\n\n");
-    addstr("1. New game\n");
-    addstr("2. Load game\n");
-    addstr("Q. Quit\n\n");
+    if (colors_enabled) attron(COLOR_PAIR(UI_RUINS));
+    attron(A_BOLD);
+    addstr("  _   _ __  __ ____  ____      _\n");
+    addstr(" | | | |  \\/  | __ )|  _ \\    / \\\n");
+    addstr(" | | | | |\\/| |  _ \\| |_) |  / _ \\\n");
+    addstr(" | |_| | |  | | |_) |  _ <  / ___ \\\n");
+    addstr("  \\___/|_|  |_|____/|_| \\_\\/_/   \\_\\\n\n");
+    attroff(A_BOLD);
+    if (colors_enabled) attroff(COLOR_PAIR(UI_RUINS));
 
+    addstr("1. New game\n2. Load game\nQ. Quit\n\n");
     printw("%s\n", message);
     refresh();
 }

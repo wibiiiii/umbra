@@ -14,7 +14,6 @@ struct Room {
     int col;
     int width;
     int height;
-    char interior[MAX_ROOM_HEIGHT][MAX_ROOM_WIDTH];
 };
 struct Position {
     int row;
@@ -44,6 +43,5 @@ bool place_location_entrances(struct Location *location);
 bool generate_location(struct Location *location, int room_count);
 bool try_move_player(const struct Location *location, struct Position *player, int dr, int dc);
 int find_room_at(const struct Location *location, int row, int col);
-bool generate_room_interior(struct Location *location, int room_index);
 
 #endif

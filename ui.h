@@ -52,9 +52,6 @@ void clear_screen(void);
 enum Input read_input(void);
 
 void draw_location(const struct Location *location, const struct Position *player, const struct Encounter encounters[], int encounter_count);
-
-void draw_room(const struct Location *location, int room_index, const struct Position *player, const struct Encounter encounters[], int encounter_count);
-
 void draw_battle(const struct Player *player, const struct Enemy *enemy);
 void draw_start_menu(const char *message);
 void draw_enemy_portrait(enum EnemyType type);

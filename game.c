@@ -270,7 +270,9 @@ static bool run_enemy_turn(
                 }
             }
         }
-
+        if (touches_bullet(&soul, bullets, BULLET_COUNT)) {
+            touched_bullet = true;
+        }
         if (touched_bullet && protection == 0) {
             player->hp -= damage;
 
@@ -300,7 +302,6 @@ static int run_attack_bar(void) {
     for (int marker = 0; marker < ATTACK_BAR_WIDTH; marker++) {
         draw_attack_bar(marker);
 
-        /* Keep each position visible for about 80 ms. */
         for (int tick = 0; tick < 4; tick++) {
             enum Input input = read_input();
 

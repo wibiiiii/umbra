@@ -75,16 +75,6 @@ static bool is_valid_save(const struct GameState *game) {
             room->width > LOCATION_WIDTH - room->col) {
             return false;
         }
-
-        int interior_height =
-            sizeof(room->interior) / sizeof(room->interior[0]);
-        int interior_width =
-            sizeof(room->interior[0]) / sizeof(room->interior[0][0]);
-
-        if (room->height > interior_height ||
-            room->width > interior_width) {
-            return false;
-        }
     }
 
     for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {

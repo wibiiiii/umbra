@@ -311,10 +311,6 @@ bool generate_location(struct Location *location, int room_count) {
         sort_rooms_by_col(location);
         if (!connect_rooms(location)) { continue; }
         if (!place_location_entrances(location)) { continue; }
-
-        for (int i = 0; i < location->rooms_count; i++) {
-            if (!generate_room_interior(location, i)) { return false; }
-        }
         return true;
     }
     return false;
@@ -363,33 +359,4 @@ int find_room_at(const struct Location *location, int row, int col) {
     }
 
     return -1;
-}
-
-bool generate_room_interior(struct Location *location, int room_index) {
-    if (room_index < 0 || room_index >= location->rooms_count) {
-        return false;
-    }
-
-    struct Room *room = &location->rooms[room_index];
-
-    for (int row = 0; row < room->height; row++) {
-        for (int col = 0; col < room->width; col++) {
-            int location_row = room->row + row;
-            int location_col = room->col + col;
-
-            char tile = location->tiles[location_row][location_col];
-
-            bool border =
-                    row == 0 || row == room->height - 1
-                    || col == 0 || col == room->width - 1;
-
-            if (border && tile == ' ') {
-                room->interior[row][col] = 'D';
-            } else {
-                room->interior[row][col] = tile;
-            }
-        }
-    }
-
-    return true;
 }
