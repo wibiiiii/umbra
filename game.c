@@ -70,6 +70,7 @@ static bool start_location(
 
     return true;
 }
+
 static bool open_start_menu(struct GameState *game) {
     const char *message = "";
 
@@ -84,13 +85,13 @@ static bool open_start_menu(struct GameState *game) {
                 game->current_location = LOCATION_RUINS;
 
                 if (!start_location(
-                        &game->location,
-                        game->encounters,
-                        game->current_location
-                    )) {
+                    &game->location,
+                    game->encounters,
+                    game->current_location
+                )) {
                     message = "Could not generate a location. Try again.";
                     break;
-                    }
+                }
 
                 initialize_player(
                     &game->player,
@@ -327,8 +328,8 @@ static int run_attack_bar(void) {
         }
     }
 
-    finished:
-        nodelay(stdscr, FALSE);
+finished:
+    nodelay(stdscr, FALSE);
     flushinp();
 
     return strength;
@@ -400,6 +401,7 @@ static enum BattleResult run_battle(
 }
 
 static bool handle_encounter(
+    const struct Location *location,
     struct Player *player,
     struct Encounter encounters[],
     int room_index,
@@ -424,6 +426,18 @@ static bool handle_encounter(
             }
         } else if (talk_requested) {
             continue;
+        }
+        if (encounter->enemy.type != ENEMY_TORIEL) {
+            const struct Room *room =
+                    &location->rooms[encounter->room_index];
+
+            int enemy_row = room->row + room->height / 2;
+            int enemy_col = room->col + room->width / 2;
+
+            if (player->position.row != enemy_row ||
+                player->position.col != enemy_col) {
+                continue;
+            }
         }
 
         enum BattleResult result = run_battle(
@@ -498,7 +512,8 @@ int run_game(void) {
     int exit_code = 0;
 
     while (true) {
-        draw_exploration(&game.location, &game.player, game.current_location, message);
+        draw_exploration(&game.location, &game.player, game.current_location, message, game.encounters,
+                         ENCOUNTERS_PER_LOCATION);
         message = "";
         int visible_room = find_room_at(
             &game.location,
@@ -552,6 +567,7 @@ int run_game(void) {
             );
 
             if (!handle_encounter(
+                &game.location,
                 &game.player,
                 game.encounters,
                 room_index,
@@ -585,7 +601,7 @@ int run_game(void) {
                           : "You left the room.";
         }
 
-        if (!handle_encounter(&game.player, game.encounters, current_room, false)) {
+        if (!handle_encounter(&game.location, &game.player, game.encounters, current_room, false)) {
             break;
         }
         bool at_exit =

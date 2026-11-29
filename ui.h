@@ -29,7 +29,9 @@ void draw_exploration(
     const struct Location *location,
     const struct Player *player,
     enum LocationType type,
-    const char *message
+    const char *message,
+    const struct Encounter encounters[],
+    int encounter_count
 );
 #define ARENA_HEIGHT 10
 #define ARENA_WIDTH 30
@@ -49,12 +51,13 @@ void clear_screen(void);
 
 enum Input read_input(void);
 
-void draw_location(const struct Location *location, const struct Position *player);
+void draw_location(const struct Location *location, const struct Position *player, const struct Encounter encounters[], int encounter_count);
 
-void draw_room(const struct Room *room, const struct Position *player);
+void draw_room(const struct Location *location, int room_index, const struct Position *player, const struct Encounter encounters[], int encounter_count);
 
 void draw_battle(const struct Player *player, const struct Enemy *enemy);
 void draw_start_menu(const char *message);
 void draw_enemy_portrait(enum EnemyType type);
+
 
 #endif
