@@ -6,8 +6,6 @@
 #define MAX_ROOM_HEIGHT 9
 #define MAX_ROOM_WIDTH 14
 #define MAX_ROOMS 7
-#include <stdbool.h>
-
 
 struct Room {
     int row;

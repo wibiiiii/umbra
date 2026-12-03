@@ -516,7 +516,7 @@ int run_game(void) {
         draw_exploration(&game.location, &game.player, game.current_location, message, game.encounters,
                          ENCOUNTERS_PER_LOCATION);
         message = "";
-        int visible_room = find_room_at(
+        int player_room = find_room_at(
             &game.location,
             game.player.position.row,
             game.player.position.col
@@ -525,7 +525,7 @@ int run_game(void) {
         for (int i = 0; i < ENCOUNTERS_PER_LOCATION; i++) {
             const struct Encounter *encounter = &game.encounters[i];
 
-            if (visible_room == encounter->room_index &&
+            if (player_room == encounter->room_index &&
                 encounter->enemy.type == ENEMY_TORIEL &&
                 encounter->status == ENCOUNTER_UNRESOLVED) {
                 addstr("Toriel is here. Press T to talk.\n");
@@ -549,7 +549,7 @@ int run_game(void) {
             continue;
         }
         if (input == INPUT_LOAD) {
-            if (load_game(&game, "umbra.sav")) {
+            if (load_game(&game, "umbra.s")) {
                 message = "Game loaded.";
             } else {
                 addstr("Loading failed. Press any key to continue.\n");
@@ -561,17 +561,11 @@ int run_game(void) {
             continue;
         }
         if (input == INPUT_TALK) {
-            int room_index = find_room_at(
-                &game.location,
-                game.player.position.row,
-                game.player.position.col
-            );
-
             if (!handle_encounter(
                 &game.location,
                 &game.player,
                 game.encounters,
-                room_index,
+                player_room,
                 true
             )) {
                 break;
@@ -580,11 +574,7 @@ int run_game(void) {
             continue;
         }
 
-        int previous_room = find_room_at(
-            &game.location,
-            game.player.position.row,
-            game.player.position.col
-        );
+        int previous_room = player_room;
 
         if (!handle_movement(&game.location, &game.player, input)) {
             continue;
@@ -611,7 +601,7 @@ int run_game(void) {
 
         if (at_exit) {
             if (!all_encounters_resolved(game.encounters)) {
-                message = "Resolve both encounters before leaving.";
+                message = "Resolve all encounters before leaving.";
                 continue;
             }
 

@@ -5,11 +5,9 @@
 
 int calculate_damage(int attack, int defense) {
     int damage = attack - defense;
-
     if (damage < 1) {
         damage = 1;
     }
-
     return damage;
 }
 
@@ -19,9 +17,7 @@ void enemy_attack(struct Player *player, const struct Enemy *enemy) {
     }
 
     int damage = calculate_damage(enemy->attack, player->defense);
-
     player->hp -= damage;
-
     if (player->hp < 0) {
         player->hp = 0;
     }
@@ -48,13 +44,11 @@ void fight_turn(
     } else if (strength == 3) {
         damage *= 2;
     }
-
     if (damage < 1) {
         damage = 1;
     }
 
     enemy->hp -= damage;
-
     if (enemy->hp < 0) {
         enemy->hp = 0;
     }

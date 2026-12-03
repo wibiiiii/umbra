@@ -4,7 +4,6 @@
 
 #include "ui.h"
 
-#include <stdio.h>
 
 static int read_choice(int option_count) {
     while (1) {

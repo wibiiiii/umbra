@@ -269,7 +269,7 @@ static void draw_tile(char tile) {
     switch (tile) {
         case '#':
             color = location_wall_color;
-            shown = ACS_CKBOARD;
+            shown = ACS_BOARD;
             break;
         case ' ':
             shown = ' ';
@@ -277,6 +277,7 @@ static void draw_tile(char tile) {
         case '@':
             color = UI_PLAYER;
             attrs = A_BOLD;
+            shown = 3;
             break;
         case 'D':
             color = UI_DOOR;
@@ -296,9 +297,11 @@ static void draw_tile(char tile) {
 
     if (colors_enabled && color != 0) attron(COLOR_PAIR(color));
     attron(attrs);
-
-    addch(shown);
-
+    if (tile == '@') {
+        addrawch(shown);
+    } else {
+        addch(shown);
+    }
     attroff(attrs);
     if (colors_enabled && color != 0) attroff(COLOR_PAIR(color));
 }
@@ -446,7 +449,7 @@ static void draw_action(const char *label, bool highlighted) {
         attron(A_BOLD);
 
         if (colors_enabled) {
-            attron(COLOR_PAIR(UI_DOOR)); /* Yellow */
+            attron(COLOR_PAIR(UI_DOOR));
         }
     }
 

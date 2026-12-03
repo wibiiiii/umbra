@@ -10,7 +10,6 @@ struct Player {
     int max_hp;
     int attack;
     int defense;
-
     int level;
     int xp;
 };

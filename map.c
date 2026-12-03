@@ -344,18 +344,20 @@ bool try_move_player(const struct Location *location, struct Position *player, i
 int find_room_at(const struct Location *location, int row, int col) {
     for (int i = 0; i < location->rooms_count; i++) {
         const struct Room *room = &location->rooms[i];
-
-        bool inside_rows =
-                row > room->row
-                && row < room->row + room->height - 1;
-
-        bool inside_columns =
-                col > room->col
-                && col < room->col + room->width - 1;
-
-        if (inside_rows && inside_columns) {
+        if (is_inside_room(room, row, col) ){
             return i;
         }
+        // bool inside_rows =
+        //         row > room->row
+        //         && row < room->row + room->height - 1;
+        //
+        // bool inside_columns =
+        //         col > room->col
+        //         && col < room->col + room->width - 1;
+        //
+        // if (inside_rows && inside_columns) {
+        //     return i;
+        // }
     }
 
     return -1;
